@@ -1,0 +1,31 @@
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { db } from "./db";
+import { HttpError } from "./http";
+
+export const clerkEnabled = !!(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
+
+export interface Session { userId: string; orgId: string; isAdmin: boolean; name: string }
+
+/** The signed-in person and their workspace: the active Clerk organization, else their own personal workspace. Creates the workspace row once. */
+export async function session(): Promise<Session> {
+  if (!clerkEnabled) {
+    if (process.env.KEYSHIFT_DEV_USER && !process.env.VERCEL) return ensure({ userId: process.env.KEYSHIFT_DEV_USER, orgId: process.env.KEYSHIFT_DEV_USER, isAdmin: true, name: "Dev" });
+    throw new HttpError(401, "Sign in first.");
+  }
+  const a = await auth();
+  if (!a.userId) throw new HttpError(401, "Sign in first.");
+  const orgId = a.orgId ?? a.userId;
+  const isAdmin = !a.orgId || a.orgRole === "org:admin";
+  let name = "";
+  try { const u = await currentUser(); name = u?.fullName || u?.username || u?.primaryEmailAddress?.emailAddress?.split("@")[0] || ""; } catch {}
+  return ensure({ userId: a.userId, orgId, isAdmin, name });
+}
+
+async function ensure(s: Session): Promise<Session> {
+  await db.org.upsert({ where: { id: s.orgId }, update: {}, create: { id: s.orgId } });
+  return s;
+}
+
+export function requireAdmin(s: Session) {
+  if (!s.isAdmin) throw new HttpError(403, "Only workspace admins can do this.", "NOT_ADMIN");
+}

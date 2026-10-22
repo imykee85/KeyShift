@@ -1,0 +1,39 @@
+"use client";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
+import { ToastHost } from "./ui";
+
+const I = (d: string) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+const NAV = [
+  { href: "/app", label: "Overview", icon: I("M3 12h4l3 8 4-16 3 8h4") },
+  { href: "/app/scan", label: "Scan", icon: I("M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16") },
+  { href: "/app/keys", label: "Keys", icon: I("M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2") },
+  { href: "/app/spend", label: "Spend", icon: I("M4 19V5M4 19h16M8 15l3-4 3 2 5-6") },
+  { href: "/app/incident", label: "Incident", icon: I("M12 3 2 20h20L12 3zM12 10v4M12 17h.01") },
+  { href: "/app/settings", label: "Settings", icon: I("M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4") },
+];
+const Logo = () => <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--ink)" /><circle cx="12" cy="16" r="4.5" fill="none" stroke="var(--brass)" strokeWidth="2.4" /><path d="M16.5 16h9M22 16v4M25.5 16v3" stroke="var(--brass)" strokeWidth="2.4" strokeLinecap="round" /></svg>;
+const clerk = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+
+export default function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const current = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href)) ? "page" : undefined;
+  return (
+    <ToastHost>
+      <div className="shell">
+        <aside className="side">
+          <Link className="brand" href="/app"><Logo />Keyshift</Link>
+          {clerk && <OrganizationSwitcher hidePersonal={false} afterSelectOrganizationUrl="/app" afterCreateOrganizationUrl="/app" afterSelectPersonalUrl="/app" />}
+          <nav className="nav" aria-label="Main">{NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.icon}{n.label}</Link>)}</nav>
+          <div className="who">{clerk && <UserButton showName />}<span className="muted" style={{ fontSize: 12 }}>Keyshift never stores a usable key.</span></div>
+        </aside>
+        <div style={{ minWidth: 0 }}>
+          <div className="topbar"><Link className="brand" href="/app"><Logo />Keyshift</Link><div className="row-btns">{clerk && <OrganizationSwitcher hidePersonal={false} afterSelectOrganizationUrl="/app" />}{clerk && <UserButton />}</div></div>
+          <nav className="tabs" aria-label="Main">{NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}</Link>)}</nav>
+          <main className="main"><div className="page">{children}</div></main>
+        </div>
+      </div>
+    </ToastHost>
+  );
+}
