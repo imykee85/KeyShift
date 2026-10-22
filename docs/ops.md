@@ -15,15 +15,15 @@ Stack: Next.js 16 on Vercel, Clerk (sign-in, teams), Postgres (Supabase or Neon)
 | `NEXT_PUBLIC_APP_URL` | Config | `https://usekeyshift.com` |
 | `WHOP_API_KEY` | Secret | Whop → Developer → API keys |
 | `WHOP_WEBHOOK_SECRET` | Secret | The `ws_...` secret of the webhook below |
-| `WHOP_PLAN_STARTUP` | Config | The `plan_...` id of the $99/month plan |
-| `WHOP_PLAN_GROWTH` | Config | The `plan_...` id of the $299/month plan |
+| `WHOP_PLAN_STARTUP` | Config | The `plan_...` id of the $29/month plan |
+| `WHOP_PLAN_GROWTH` | Config | The `plan_...` id of the $99/month plan |
 | `ADMIN_EMAILS` | Config | Your email (comma-separated list); opens `/app/admin` (traction numbers) |
 | `WHOP_COMPANY_ID` | Config | Your `biz_...` id |
 | `RESEND_API_KEY` | Secret | For email alerts |
 | `EMAIL_FROM` | Config | e.g. `Keyshift <alerts@usekeyshift.com>` (a domain verified in Resend) |
 
 ## Whop
-Product "Keyshift" with two plans: Startup $99 and Growth $299, both renew monthly. Webhook URL `https://usekeyshift.com/api/webhooks/whop`, events `payment.succeeded`, `membership.activated`, `membership.updated`.
+Product "Keyshift" with two plans: Startup $29 and Growth $99, both renew monthly. Webhook URL `https://usekeyshift.com/api/webhooks/whop`, events `payment.succeeded`, `membership.activated`, `membership.updated`.
 A payment carries `metadata.orgId`; renewals are matched by the saved membership id. A membership that becomes canceled, expired or completed returns the workspace to Free.
 
 ## Clerk

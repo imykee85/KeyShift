@@ -5,7 +5,7 @@
 2. Vercel: Add New → Project → import `imykee85/KeyShift`. Before the first deploy, add every setting in `docs/ops.md` (Claude walks you through each).
 3. ~~Database~~ done 2026-10-22 (Neon project keyshift, DATABASE_URL and DIRECT_URL in Vercel). Old note: in the Vercel project, Storage → Create Database → Neon → name it keyshift → Connect, ticking Production and Preview. It fills the settings in for you.
 4. ~~Clerk~~ done 2026-10-22 (development keys in Vercel; Organizations on, membership optional). Old note: new application "Keyshift" (email + Google), turn on Organizations (membership optional), copy the two keys. Later: production instance on usekeyshift.com and its DNS records in GoDaddy.
-5. Whop: product "Keyshift" with two monthly plans, Startup $99 and Growth $299; webhook to https://usekeyshift.com/api/webhooks/whop with payment.succeeded, membership.activated, membership.updated; copy API key, webhook secret, both plan ids and the company id.
+5. Whop: product "Keyshift" with two monthly plans, Startup $29 and Growth $99; webhook to https://usekeyshift.com/api/webhooks/whop with payment.succeeded, membership.activated, membership.updated; copy API key, webhook secret, both plan ids and the company id.
 6. Resend: add domain usekeyshift.com, add its DNS records in GoDaddy, make an API key.
 7. Vercel → Domains: add usekeyshift.com and www; copy the records into GoDaddy.
 8. Email: make privacy@, security@ and hello@usekeyshift.com reach you (Cloudflare Email Routing or Google Workspace).

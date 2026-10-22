@@ -109,15 +109,15 @@ jobs:
         <div className="pad" style={{ display: "grid", gap: 12 }}>
           {data.plan !== "free" ? (
             <>
-              <p>{data.plan === "growth" ? "Growth, $299/month. Everything in Startup, plus the tamper-evident audit log and evidence export." : "Startup, $99/month. Unlimited keys, spend alerts in Slack, incident mode, the spend runner."}{data.planUntil ? ` Paid through ${new Date(data.planUntil).toLocaleDateString()}.` : ""}</p>
+              <p>{data.plan === "growth" ? "Growth, $99/month. Everything in Startup, plus the tamper-evident audit log and evidence export." : "Startup, $29/month. Unlimited keys, spend alerts in Slack, incident mode, the spend runner."}{data.planUntil ? ` Paid through ${new Date(data.planUntil).toLocaleDateString()}.` : ""}</p>
               {data.plan === "startup" && admin && <div><button className="small" onClick={() => api<{ url: string }>("/api/billing/checkout", { body: { plan: "growth" } }).then((r) => (location.href = r.url)).catch((e) => setErr(e))}>Upgrade to Growth</button></div>}
               {data.cancellable && admin && (cancelAsk ? <div className="row-btns"><button className="danger" onClick={() => { setCancelAsk(false); run("/api/billing/cancel", "Cancelled. You keep Startup until the end of the paid month."); }}>Yes, cancel at the end of the month</button><button onClick={() => setCancelAsk(false)}>Keep my plan</button></div> : <div><button className="small" onClick={() => setCancelAsk(true)}>Cancel plan</button></div>)}
             </>
           ) : (
             <>
               <p><b>Free:</b> the scanner, up to 5 tracked keys, rotation reminders by email.</p>
-              <p><b>Startup, $99/month:</b> unlimited keys and hosts, spend tracking and spike alerts in Slack, incident mode, the spend runner, the Monday digest.</p>
-              <p><b>Growth, $299/month:</b> everything in Startup, plus a tamper-evident audit log and evidence export (PDF and CSV) for security questionnaires.</p>
+              <p><b>Startup, $29/month:</b> unlimited keys and hosts, spend tracking and spike alerts in Slack, incident mode, the spend runner, the Monday digest.</p>
+              <p><b>Growth, $99/month:</b> everything in Startup, plus a tamper-evident audit log and evidence export (PDF and CSV) for security questionnaires.</p>
               <div className="row-btns"><button className="primary" disabled={!admin} onClick={() => run("/api/billing/checkout")}>Upgrade to Startup</button><button disabled={!admin} onClick={() => api<{ url: string }>("/api/billing/checkout", { body: { plan: "growth" } }).then((r) => (location.href = r.url)).catch((e) => setErr(e))}>Upgrade to Growth</button></div>
               {!admin && <p className="muted">Ask a workspace admin to upgrade.</p>}
             </>
