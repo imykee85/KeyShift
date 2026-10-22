@@ -1,6 +1,6 @@
 # Keyshift: notes for Claude
 
-Read `docs/master-brief.md` before changing anything. Rule zero: no raw secret value is ever written to disk, a database, a log, analytics, an error report or a URL.
+Read `docs/master-brief.md`, then `docs/addendum-a-incidents.md` (wins over the master on incidents) and `docs/addendum-b-moat.md`, before changing anything. Rule zero: no raw secret value is ever written to disk, a database, a log, analytics, an error report or a URL.
 
 ## Owner rules (Mike)
 - **FVU** ("full vision update"/progress): answer ONLY with the list of things the OWNER still has to do. Everything that does not need him must already be done before answering. Keep `docs/owner-todo.md` current and answer from it; remove items the moment he reports them done.
@@ -16,11 +16,16 @@ Read `docs/master-brief.md` before changing anything. Rule zero: no raw secret v
 - `src/lib/inventory.ts`: keys, locations, spend, rotations. Every browser field passes `cleanText`, which refuses anything that looks like a live secret.
 - Workspace = Clerk organization id or the user id (`src/lib/session.ts`). Admin = personal workspace or `org:admin`.
 - Plans: free (5 keys, email reminders) and startup ($99, Whop). `requirePaid` gates spend, Slack, incident rotations, the runner.
-- `src/lib/alerts.ts`: daily job, alerts deduplicated by a unique key, Monday digest.
+- `src/lib/alerts.ts`: daily job, alerts deduplicated by a unique key, Monday digest (includes open incidents).
+- Addendum A: `src/lib/core/incident.ts` (blastRadius, evidenceFor, rank, status text), `src/lib/incidents.ts` (declare, checklist actions, close), screens `/app/incident`, `/app/incident/[id]`, `/app/keys/radius`. Key locations carry `context` and `runtimeRef` (the Scan screen's "Runtime" field). Rotations are the source of truth for evidence: a rotation without a new fingerprint still means the value changed.
+- Addendum B: caps (`src/lib/core/caps.ts`, states verified/declared/unknown/none, decay, worst-case loss, suggested cap), audit log (`src/lib/audit.ts`, hash chain, trigger in `scripts/db-extra.sql`), evidence export (`src/lib/evidence.ts`, tiny PDF writer `src/lib/pdf.ts`), known-leak list (`src/lib/leak.ts`, `/api/leak/v1/range/<5hex>`, public scanner's opt-in button), CLI (`packages/cli/keyshift.mjs`, zero deps, detection copied verbatim from the scanner; a test enforces it), traction page `/app/admin`.
+- Plans: free, startup ($99), growth ($299: audit log + evidence export). `requireGrowth` gates those.
+- The scanner page may contact exactly one origin (https://usekeyshift.com) in exactly two opt-in places (leak button, scan counter). CI enforces it.
 
 ## Design (owner 2026-10-22, from reference screenshots of a security product's site; adapt, never copy its brand, copy or logos)
 Light only: canvas #F4F4F4 with an 18px dot grid, white cards with soft shadows, near-black glossy primary buttons (#3A3A3A to #141414), light grey secondary buttons, a white pill on the active nav item, tilted floating dashboard cards in the hero, "tag" pills over centred section headings, system SF/Segoe font (no web fonts on the scanner page). Shield-and-key logo, wordmark "keyshift" in lowercase. No customer logos or invented user counts: the strip lists the hosts we support, and stats are product facts.
 
 ## Status
 - Full app built 2026-10-22: scan (public and in-app), inventory, risk, playbooks, spend (manual, CSV, runner), spike alerts, Slack and email, Monday digest, incident mode, teams, Whop billing, terms and privacy. Tested locally (unit, real Postgres, browser). NOT tested live: Clerk, Whop, Resend, Slack, the runner's provider endpoints.
-- Not built (Growth plan, later): host connectors (Vercel/Railway names), GitHub App, customer-side auto-rotation, SSO, audit log.
+- 2026-10-22: both addenda built (A: 5a–5c, 0.6; B: B0 sweep, B1, B2 CLI unpublished, B3 without outside corpus, B4). A4 is built as "exposed" (safer); owner asked.
+- Not built: host connectors and GitHub App (need app registrations), customer-side auto-rotation, SSO, curated incident feed (needs an editorial process), leak-corpus collection (legal gate), canary (owner's research), gateway/control plane (gate: 10 customers asking + owner approval).

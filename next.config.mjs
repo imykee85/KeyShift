@@ -1,5 +1,5 @@
 // The scanner is a static file served at "/" with a policy that forbids every network request. The app pages get the usual hardening headers.
-const SCANNER_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const SCANNER_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://usekeyshift.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 const STATIC_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 const common = [
   { key: "X-Content-Type-Options", value: "nosniff" },

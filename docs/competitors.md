@@ -1,0 +1,25 @@
+# Competitor sweep (Addendum B, phase B0)
+
+Checked 2026-10-22 with web search. Most results came from aggregators and third-party integration docs, not vendor pricing pages, so every line marked **(secondary)** must be re-checked on the vendor's own site before it goes in a pitch. Owner: read this and confirm the wedge still holds.
+
+| Product | Category | AI-provider keys | Spend / caps | Pricing seen | Source |
+|---|---|---|---|---|---|
+| GitHub secret scanning | Code secret scanning | Detects OpenAI keys (integrator since 2021) and Anthropic keys (partner since Aug 2024; push protection blocks Anthropic keys by default since 13 Oct 2026). Partner program forwards public-repo leaks to the provider, which revokes them. | None | Free on public repos; private repos need GitHub Secret Protection / Advanced Security | [Oct 2026 changelog](https://github.blog/changelog/2026-10-13-secret-scanning-blocks-anthropic-keys-by-default-adds-salesforce), [Anthropic partner](https://github.blog/changelog/2024-08-20-anthropic-is-now-a-github-secret-scanning-partner/), [OpenAI integrator](https://github.blog/changelog/2021-06-08-rubygems-adobe-and-openai-are-now-github-secret-scanning-integrators), [docs](https://docs.github.com/en/code-security/concepts/secret-security/about-secret-scanning) |
+| GitGuardian | Code secret scanning | 420+ to 550+ secret types (sources disagree); OpenAI/Anthropic detectors not confirmed in the results | None found | Free for up to 25 developers (secondary) | [agentdeals listing](https://agentdeals.dev/vendor/gitguardian) (secondary), [Stork](https://www.stork.ai/en/gitguardian) (secondary) |
+| Doppler | Secret storage and sync | Stores any secret; no AI-specific features found | None | $0 to $21/user/month; automatic rotation on Team tier (secondary, sources conflict on the free tier) | [CostBench](https://costbench.com/compare/doppler-vs-infisical/) (secondary), [ToolRadar](https://toolradar.com/tools/doppler/pricing) (secondary) |
+| Infisical | Secret storage and sync | Stores any secret; no AI-specific features found | None | $0 to $18/identity/month (secondary) | [CostBench](https://costbench.com/compare/doppler-vs-infisical/) (secondary) |
+| LiteLLM | AI gateway (open source) | Holds provider keys, issues virtual keys | Per-key, team and model budgets (daily/weekly/monthly) | Open source; self-hosting cost only | [Railway template](https://railway.com/deploy/litellm-ai-gateway) (secondary), [comparison](https://techjacksolutions.com/ai-tools/llm-gateways/best-llm-gateways-2026/) (secondary) |
+| Portkey | AI gateway | Holds provider keys | Per-key budgets not confirmed | Freemium (secondary) | [Keywords AI comparison](https://keywordsai.co/market-map/compare/litellm-vs-portkey) (secondary) |
+| Helicone | AI gateway and observability | Proxies provider calls | Per-key budgets not confirmed | Free tier 10,000 requests/month (secondary) | [Helicone blog](https://www.helicone.ai/blog/openrouter-alternatives) |
+| Cloud spend tools (Vantage, CloudZero, Harness CCM) | AI spend reporting | Read OpenAI costs with an admin key | Reporting, not key management | Not checked | [Vantage](https://docs.vantage.sh/connecting_open_ai), [CloudZero](https://docs.cloudzero.com/docs/connecting-to-openai), [Harness](https://developer.harness.io/cloud-cost-management/integrations/ai-providers/openai.md) |
+
+Not yet covered (do before pitching): 1Password secrets automation, AWS Secrets Manager / Google Secret Manager, HashiCorp Vault, Snyk, TruffleHog.
+
+## Provider facts used by Keyshift
+- **OpenAI costs:** `GET /v1/organization/costs` needs an Admin key (Owner-only to create; scope `api.usage.read`); returns daily buckets that can be grouped by project or key. One forum thread reports 404s. (secondary: [Vantage](https://docs.vantage.sh/connecting_open_ai), [OpenAI forum](https://community.openai.com/t/introducing-the-usage-api-track-api-usage-and-costs-programmatically/1043058))
+- **Anthropic costs:** `GET /v1/organizations/cost_report`; `amount` is a decimal string in cents (divide by 100); excludes Priority Tier costs. ([Anthropic docs](https://platform.claude.com/docs/en/api/admin/cost_report), [Elastic](https://www.elastic.co/docs/reference/integrations/anthropic_metrics))
+- **Provider cap APIs:** not found in the results for OpenAI or Anthropic. Caps therefore stay **declared** until a provider exposes them; the runner accepts `caps` when one does.
+- **Revocation programs:** OpenAI and Anthropic revoke keys GitHub finds in **public** repos. So Keyshift's leak check adds value for exposures outside public GitHub (pastes, private repos, browser bundles, breached hosts).
+
+## Wedge, as of this sweep
+Code scanners find leaks in repos; vaults store and sync; gateways can cap spend but hold every key (a concentrated target); spend tools report but don't manage keys. None found combines AI-key inventory across hosts + exposure + rotation playbooks + incident blast radius without holding keys. Re-check before any pitch.

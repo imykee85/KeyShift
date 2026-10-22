@@ -23,7 +23,11 @@ The whole scanner is one file: [`public/index.html`](public/index.html).
 
 ## The app
 
-Free: the scanner, up to 5 tracked keys, rotation reminders. Startup ($99/month): unlimited keys, spend tracking with spike alerts in Slack, incident mode, a Monday digest and a spend runner that runs in your own CI.
+Free: the scanner, up to 5 tracked keys, rotation reminders. Startup ($99/month): unlimited keys, spend tracking with spike alerts, cap states and worst-case loss, incident mode for hosts, packages, images, CI workflows, tools and vendors (blast radius, evidence, priority), a blast-radius map, a Monday digest and a spend runner that runs in your own CI. Growth ($299/month): a tamper-evident audit log and evidence export.
+
+## CLI
+
+`npx keyshift scan` finds keys in env files, agent and MCP configs and shell profiles on your machine, with no network call. See [`packages/cli`](packages/cli) and [`docs/privacy-design.md`](docs/privacy-design.md).
 
 The app stores only fingerprints, prefixes, last 4 characters, variable names and locations. The server also refuses any field that looks like a live key.
 

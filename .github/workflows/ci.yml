@@ -18,22 +18,22 @@ jobs:
       DIRECT_URL: postgresql://postgres:ci@localhost:5432/keyshift
       TEST_DATABASE_URL: postgresql://postgres:ci@localhost:5432/keyshift
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Type check
         run: npx tsc --noEmit
       - name: Apply schema to the test database
         run: npx prisma db push --skip-generate
-      - name: Unit and database tests
-        run: npm test
+      - name: Unit, database and CLI tests
+        run: npm test && node --test tests/cli.test.mjs
       - name: Production build
         run: npx next build
       - name: Install Chromium
         run: npx playwright@1.56.1 install --with-deps chromium
       - name: Scanner privacy test
         run: CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux/chrome | head -1) npm run test:e2e
-      - name: No network code in the scanner page
+      - name: The scanner page contacts only usekeyshift.com, and only in the two opt-in places
         run: |
-          node -e "const h=require('fs').readFileSync('public/scanner.html','utf8');const js=[...h.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(m=>m[1]).join('');const bad=/fetch\\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts/.exec(js);if(bad||/<script src|<link rel=.stylesheet/.test(h)){console.error('network code found:',bad&&bad[0]);process.exit(1)}console.log('scanner page has no network code')"
+          node -e "const h=require('fs').readFileSync('public/scanner.html','utf8');const js=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('');if(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|<script src|<link rel=.stylesheet/.test(h)){console.error('unexpected network code');process.exit(1)}const calls=js.match(/fetch\(/g)||[];const ok=js.match(/fetch\(KS_ORIGIN\+'\/api\/(leak\/v1\/range\/'\+pre|metrics\/scan')/g)||[];if(calls.length!==2||ok.length!==2){console.error('fetch calls:',calls.length,'allowed:',ok.length);process.exit(1)}const csp=/connect-src ([^;]+);/.exec(h)[1].trim();if(csp!=='https://usekeyshift.com'){console.error('connect-src must be exactly one origin, got',csp);process.exit(1)}console.log('scanner network rules hold')"

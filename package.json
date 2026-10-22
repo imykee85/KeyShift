@@ -7,7 +7,7 @@
     "build": "prisma generate && node scripts/db-push.mjs && next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.mjs tests/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.mjs tests/*.test.ts",
     "test:e2e": "node tests/e2e.mjs",
     "og": "node scripts/make-og.mjs",
     "postinstall": "prisma generate"

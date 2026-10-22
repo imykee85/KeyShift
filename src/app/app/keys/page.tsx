@@ -26,7 +26,7 @@ export default function Keys() {
   const hidden = data.keys.filter((k) => (filter === "all" || (filter === "ai" ? k.isAI : !k.isAI)) && k.risk.level === "Healthy").length;
   return (
     <>
-      <div className="head"><div><h1>Keys</h1><p>{data.keys.length} tracked by fingerprint. Values are never stored.</p></div><Link className="btn primary" href="/app/scan">Add keys</Link></div>
+      <div className="head"><div><h1>Keys</h1><p>{data.keys.length} tracked by fingerprint. Values are never stored.</p></div><div className="row-btns"><Link className="btn" href="/app/keys/radius">Blast radius map</Link><Link className="btn primary" href="/app/scan">Add keys</Link></div></div>
       <div className="row-btns" style={{ justifyContent: "space-between" }}>
         <div className="tabsel" role="group" aria-label="Filter">
           {([["ai", "AI keys"], ["attention", "Needs attention"], ["other", "Other secrets"], ["all", "All"]] as [Filter, string][]).map(([f, l]) => <button key={f} className="small" aria-pressed={filter === f} onClick={() => setFilter(f)}>{l}</button>)}
@@ -41,7 +41,7 @@ export default function Keys() {
               {keys.map((k) => (
                 <tr key={k.id} className="link" onClick={() => router.push(`/app/keys/${k.id}`)}>
                   <td><Link href={`/app/keys/${k.id}`} className="iname" style={{ textDecoration: "none" }}>{k.label}</Link><div className="imeta"><span>{k.providerName}</span><span className="mono">{masked(k)}</span><span className="mono">{k.fingerprint.slice(0, 10)}</span></div></td>
-                  <td>{k.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}{k.public && <> <span className="pill crit">browser</span></>}{k.hardcoded && <> <span className="pill warn">code</span></>}</td>
+                  <td>{k.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}{k.public && <> <span className="pill crit">browser</span></>}{k.openIncidents > 0 && <> <span className="pill crit">incident</span></>}{k.hardcoded && <> <span className="pill warn">code</span></>}</td>
                   <td>{rotation(k)}</td>
                   <td className="num">{k.isAI ? fmtUsd(k.spend30) : "—"}</td>
                   <td>{k.isAI ? <Sparkline series={k.series} spike={k.activeSpike} /> : null}</td>

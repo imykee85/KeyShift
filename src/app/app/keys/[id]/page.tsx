@@ -6,6 +6,7 @@ import { api, ApiError, ErrorNote, RiskPill, fmtUsd, masked, sha256Hex, useApi, 
 import SpendChart from "@/components/SpendChart";
 import type { KeyView } from "@/lib/types";
 import { HOSTS, PROVIDER_TIPS, ROTATION_CHOICES, stepsFor } from "@/lib/core/playbook";
+import CapEditor from "@/components/CapEditor";
 import { scanText } from "@/lib/core/detect";
 
 type Detail = KeyView & { rotations: { id: string; method: string; by: string | null; at: string; newFingerprint: string | null }[] };
@@ -54,7 +55,7 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
     <>
       <div className="head">
         <div><Link href="/app/keys" className="muted" style={{ fontSize: 13 }}>← Keys</Link><h1 style={{ marginTop: 6 }} className="mono">{k.label}</h1><p>{k.providerName} · <span className="mono">{masked(k)}</span> · fingerprint <span className="mono">{k.fingerprint.slice(0, 16)}…</span></p></div>
-        <RiskPill level={k.risk.level} score={k.risk.score} />
+        <div className="row-btns">{k.openIncidents > 0 && <Link className="pill crit" href="/app/incident">in an open incident</Link>}<RiskPill level={k.risk.level} score={k.risk.score} /></div>
       </div>
       <ErrorNote error={err} />
       {k.risk.reasons.length > 0 && <div className="row-btns">{k.risk.reasons.map((r) => <span key={r} className="pill plain">{r}</span>)}</div>}
@@ -78,7 +79,7 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
               <div className="row-btns"><button className="primary" onClick={rotated}>Mark rotated today</button>{PROVIDER_TIPS[k.provider] && <span className="muted" style={{ fontSize: 13 }}>Tip: {PROVIDER_TIPS[k.provider]}</span>}</div>
             </div>
           </section>
-          {k.isAI && <section className="panel"><div className="panel-h"><h2>Spend</h2><span className="label">30 days {fmtUsd(k.spend30)}</span></div><div className="pad"><SpendChart series={k.series} /><p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Add daily amounts on <Link href={`/app/spend?key=${k.id}`}>Spend</Link> or with the runner.</p></div></section>}
+          {k.isAI && <section className="panel"><div className="panel-h"><h2>Spend</h2><span className="label">30 days {fmtUsd(k.spend30)}{k.spendAsOf ? ` · data as of ${k.spendAsOf}` : ""}</span></div><div className="pad"><SpendChart series={k.series} /><p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Add daily amounts on <Link href={`/app/spend?key=${k.id}`}>Spend</Link> or with the runner.</p></div></section>}
         </div>
         <div style={{ display: "grid", gap: 16 }}>
           <section className="panel">
@@ -88,14 +89,14 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
               <label className="field"><span>Owner</span><input defaultValue={k.ownerName ?? ""} maxLength={80} placeholder="Who rotates it" onBlur={(e) => e.target.value !== (k.ownerName ?? "") && patch({ ownerName: e.target.value }, "Saved.")} /></label>
               <label className="field"><span>Rotation policy</span><select value={k.rotationDays} onChange={(e) => patch({ rotationDays: Number(e.target.value) }, "Policy saved.")}>{ROTATION_CHOICES.map((d) => <option key={d} value={d}>Every {d} day{d === 1 ? "" : "s"}</option>)}</select></label>
               <label className="field"><span>Last rotated</span><input type="date" defaultValue={k.lastRotatedAt ?? ""} max={new Date().toISOString().slice(0, 10)} onChange={(e) => patch({ lastRotatedAt: e.target.value || null }, "Saved.")} /></label>
-              {k.isAI && <label className="check"><input type="checkbox" checked={k.spendCapSet} onChange={(e) => patch({ spendCapSet: e.target.checked }, "Saved.")} />A spend limit is set at the provider</label>}
+              {k.isAI && <CapEditor k={k} onSave={(b) => patch(b, "Cap saved.")} />}
             </div>
           </section>
           <section className="panel">
             <div className="panel-h"><h2>Where it lives</h2></div>
             <div className="list">{k.locations.map((l) => (
               <div key={l.id} className="item" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
-                <div style={{ minWidth: 0 }}><b>{HOSTS[l.host]?.label ?? l.host}</b> <span className="muted">{l.ref}</span><div className="imeta">{l.varName && <span className="mono">{l.varName}</span>}{l.exposure === "public" && <span className="pill crit">in browser</span>}{l.exposure === "hardcoded" && <span className="pill warn">hardcoded</span>}</div></div>
+                <div style={{ minWidth: 0 }}><b>{HOSTS[l.host]?.label ?? l.host}</b> <span className="muted">{l.ref}</span><div className="imeta">{l.varName && <span className="mono">{l.varName}</span>}{l.runtimeRef && <span>runs in {l.runtimeRef}</span>}{l.context !== "runtime" && <span>{l.context.replace("_", " ")}</span>}{l.tool && <span>{l.tool.replace("_", " ")}</span>}{l.exposure === "public" && <span className="pill crit">in browser</span>}{l.exposure === "hardcoded" && <span className="pill warn">hardcoded</span>}{l.agentReadable && <span className="pill crit">agent-readable inline key</span>}{l.fileMode && (parseInt(l.fileMode, 8) & 4) !== 0 && <span className="pill warn">world-readable {l.fileMode}</span>}{l.gitTracked && <span className="pill crit">tracked in git</span>}</div></div>
                 {k.locations.length > 1 && <button className="small" onClick={async () => { await api(`/api/keys/${id}/locations/${l.id}`, { method: "DELETE" }).catch((e) => setErr(e)); reload(); }}>Remove</button>}
               </div>
             ))}</div>

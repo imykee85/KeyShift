@@ -45,8 +45,8 @@ export default function Scan() {
       return locs.map((l) => ({ provider: f.provider, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, host, ref: ref || (l.source !== "pasted" ? l.source : "default"), varName: l.variable, label: l.variable ?? undefined, exposure: l.public ? "public" : l.hardcoded ? "hardcoded" : null }));
     });
     try {
-      const r = await api<{ added: number; updated: number }>("/api/keys", { body: { keys } });
-      toast(`${r.added} added, ${r.updated} already tracked.`); setFound(null);
+      const r = await api<{ added: number; updated: number; leakMatches: number }>("/api/keys", { body: { keys } });
+      toast(r.leakMatches ? `${r.added} added. ${r.leakMatches} found in the known-leak list: an incident was opened.` : `${r.added} added, ${r.updated} already tracked.`); setFound(null);
     } catch (e) { setErr(e as ApiError); } finally { setBusy(false); }
   }
 
@@ -64,7 +64,7 @@ export default function Scan() {
         <div className="pad" style={{ display: "grid", gap: 12, borderTop: "1px solid var(--line)" }}>
           <div className="fields">
             <label className="field"><span>Where these live</span><select value={host} onChange={(e) => setHost(e.target.value)}>{Object.entries(HOSTS).map(([id, h]) => <option key={id} value={id}>{h.label}</option>)}</select></label>
-            <label className="field"><span>Project and environment</span><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="eclipse-web · production" maxLength={200} /></label>
+            <label className="field"><span>Runtime: project and environment (the process that reads these)</span><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="eclipse-web · production" maxLength={200} /></label>
           </div>
           <div className="row-btns" style={{ justifyContent: "space-between" }}>
             <label className="check"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} />Clear the box after scanning</label>
@@ -79,6 +79,7 @@ export default function Scan() {
             <div className="row-btns"><h2>{found.length} found</h2><RiskPill level={levelOf(score)} score={score} /><span className="label">baseline</span></div>
             <div className="row-btns"><Link className="btn small" href="/app/keys">View inventory</Link><button className="primary small" disabled={!pick.size || busy} onClick={add}>{busy ? "Adding…" : `Add ${pick.size} to inventory`}</button></div>
           </div>
+          {found.length > 0 && <div className="notice info" style={{ margin: 16 }}><span>Everything here is readable by any code that runs in this service: <b>{found.filter((f) => f.isAI).length} AI key{found.filter((f) => f.isAI).length === 1 ? "" : "s"}, {found.filter((f) => !f.isAI).length} other secret{found.filter((f) => !f.isAI).length === 1 ? "" : "s"}</b>.</span></div>}
           <div className="list">
             {found.length ? found.map((f) => (
               <label key={f.fingerprint} className="item" style={{ gridTemplateColumns: "22px minmax(0,1fr) auto", cursor: "pointer" }}>

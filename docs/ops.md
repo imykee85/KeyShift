@@ -16,12 +16,14 @@ Stack: Next.js 16 on Vercel, Clerk (sign-in, teams), Postgres (Supabase or Neon)
 | `WHOP_API_KEY` | Secret | Whop → Developer → API keys |
 | `WHOP_WEBHOOK_SECRET` | Secret | The `ws_...` secret of the webhook below |
 | `WHOP_PLAN_STARTUP` | Config | The `plan_...` id of the $99/month plan |
+| `WHOP_PLAN_GROWTH` | Config | The `plan_...` id of the $299/month plan |
+| `ADMIN_EMAILS` | Config | Your email (comma-separated list); opens `/app/admin` (traction numbers) |
 | `WHOP_COMPANY_ID` | Config | Your `biz_...` id |
 | `RESEND_API_KEY` | Secret | For email alerts |
 | `EMAIL_FROM` | Config | e.g. `Keyshift <alerts@usekeyshift.com>` (a domain verified in Resend) |
 
 ## Whop
-Product "Keyshift" with one plan: Startup, $99, renews monthly. Webhook URL `https://usekeyshift.com/api/webhooks/whop`, events `payment.succeeded`, `membership.activated`, `membership.updated`.
+Product "Keyshift" with two plans: Startup $99 and Growth $299, both renew monthly. Webhook URL `https://usekeyshift.com/api/webhooks/whop`, events `payment.succeeded`, `membership.activated`, `membership.updated`.
 A payment carries `metadata.orgId`; renewals are matched by the saved membership id. A membership that becomes canceled, expired or completed returns the workspace to Free.
 
 ## Clerk
@@ -38,3 +40,12 @@ Signed in, open `/api/health`: database reachable and which settings are set (ne
 
 ## Tests
 `npm test` (set `TEST_DATABASE_URL` to a throwaway Postgres to include the database tests), `CHROMIUM=... npm run test:e2e` for the scanner privacy test. CI runs all of it plus a production build.
+
+## Known-leak list
+`/api/leak/v1/range/<5 hex>` answers from the `leak_corpus` table (hashes only) with random decoys, cacheable for 5 minutes. **Do not load any outside source into it until the owner confirms the legal review** (Addendum B 3.5). Today it only fills from customers who opt in to add the hash of a key they declared exposed.
+
+## Audit log
+`scripts/db-extra.sql` installs a trigger that blocks UPDATE and DELETE on `audit_events`; the build runs it after every schema push (`db-push: audit trigger applied` in the build log).
+
+## CLI
+`packages/cli`. Publish by pushing a tag `cli-v<version>` matching `packages/cli/package.json`; `.github/workflows/release-cli.yml` publishes with npm provenance. It needs a GitHub environment named `npm` with the secret `NPM_TOKEN` (an npm automation token from an account with 2FA).

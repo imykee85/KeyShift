@@ -114,3 +114,4 @@ tbody tr.link{cursor:pointer}tbody tr.link:hover td{background:var(--sunk)}
 svg.chart text{fill:var(--muted);font:11px var(--f-mono)}
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.fhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}

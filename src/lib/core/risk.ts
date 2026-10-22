@@ -1,7 +1,8 @@
 // Per-key risk score (master brief 5.3) and spike rule (5.4).
 export interface RiskInput {
-  lastRotatedAt: Date | null; rotationDays: number; isAI: boolean; spendCapSet: boolean;
+  lastRotatedAt: Date | null; rotationDays: number; isAI: boolean; cap: "verified" | "declared" | "unknown" | "none";
   public: boolean; hardcoded: boolean; hostCount: number; activeSpike: boolean;
+  agentReadable?: boolean; worldReadable?: boolean; gitTracked?: boolean;
 }
 export interface Risk { score: number; level: "Healthy" | "Elevated" | "Critical"; reasons: string[]; dueInDays: number | null }
 
@@ -19,7 +20,11 @@ export function riskOf(k: RiskInput, today = new Date()): Risk {
   if (k.public) { score += 40; reasons.push("Shipped to the browser"); }
   if (k.hardcoded) { score += 30; reasons.push("Hardcoded in source"); }
   if (k.hostCount > 1) { score += 8 * (k.hostCount - 1); reasons.push(`On ${k.hostCount} hosts`); }
-  if (k.isAI && !k.spendCapSet) { score += 10; reasons.push("No spend cap at the provider"); }
+  if (k.isAI && (k.cap === "unknown" || k.cap === "none")) { score += 15; reasons.push(k.cap === "none" ? "No spend cap at the provider" : "No known spend cap"); }
+  else if (k.isAI && k.cap === "declared") { score += 5; reasons.push("Spend cap declared, not verified"); }
+  if (k.agentReadable) { score += 20; reasons.push("Inline in an agent or MCP config"); }
+  if (k.worldReadable) { score += 10; reasons.push("In a world-readable file"); }
+  if (k.gitTracked) { score += 30; reasons.push("Tracked in git"); }
   if (k.activeSpike) { score += 25; reasons.push("Spend spike in the last 2 days"); }
   score = Math.min(100, Math.round(score));
   return { score, level: score >= 60 ? "Critical" : score >= 30 ? "Elevated" : "Healthy", reasons, dueInDays };

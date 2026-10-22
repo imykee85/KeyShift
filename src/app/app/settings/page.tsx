@@ -4,8 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { OrganizationProfile, useOrganization } from "@clerk/nextjs";
 import { api, ApiError, copyText, ErrorNote, useApi, useToast } from "@/components/ui";
 import { ROTATION_CHOICES } from "@/lib/core/playbook";
+import AuditPanel from "@/components/AuditPanel";
 
-interface S { name: string; timezone: string; aiRotationDays: number; otherRotationDays: number; spikeSensitivity: number; alertEmail: string | null; slackSet: boolean; ingestTokenSet: boolean; plan: "free" | "startup"; planUntil: string | null; cancellable: boolean; isAdmin: boolean }
+interface S { leakCheck: boolean; name: string; timezone: string; aiRotationDays: number; otherRotationDays: number; spikeSensitivity: number; alertEmail: string | null; slackSet: boolean; ingestTokenSet: boolean; plan: "free" | "startup" | "growth"; planUntil: string | null; cancellable: boolean; isAdmin: boolean }
 const clerk = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 function Members() {
@@ -67,6 +68,7 @@ function SettingsInner() {
           <label className="field"><span>Slack incoming webhook {data.slackSet ? "(connected; paste a new one to replace it)" : ""} · Startup plan</span>
             <div className="row-btns" style={{ flexWrap: "nowrap" }}><input type="password" autoComplete="off" value={form.slackWebhook ?? ""} disabled={!admin} onChange={(e) => set("slackWebhook", e.target.value)} placeholder="https://hooks.slack.com/services/…" /><button disabled={!admin || !form.slackWebhook} onClick={async () => { await save({ slackWebhook: form.slackWebhook }, "Slack connected."); set("slackWebhook", ""); }}>Save</button></div></label>
           {data.slackSet && <div className="row-btns"><button className="small" onClick={() => run("/api/settings/slack-test", "Test message sent.")}>Send a test message</button>{admin && <button className="small danger" onClick={() => save({ slackWebhook: "" }, "Slack disconnected.")}>Disconnect Slack</button>}</div>}
+          <label className="check"><input type="checkbox" checked={data.leakCheck} disabled={!admin} onChange={(e) => save({ leakCheck: e.target.checked }, e.target.checked ? "Known-leak check on." : "Known-leak check off.")} /><span><b>Check new keys against the known-leak list.</b> <span className="muted">Uses only a one-way hash of each key. A match opens an incident. "Not found" never means a key is safe; the list only covers exposures we know about.</span></span></label>
           <p className="muted" style={{ fontSize: 13 }}>Instant alerts for new spend spikes and exposures, rotation reminders when a key is due, and a digest every Monday. Slack first; email if Slack isn't set.</p>
         </div>
       </section>
@@ -103,24 +105,27 @@ jobs:
       </section>
 
       <section className="panel" id="plan">
-        <div className="panel-h"><h2>Plan</h2><span className={`pill ${data.plan === "startup" ? "ok" : "plain"}`}>{data.plan === "startup" ? "Startup" : "Free"}</span></div>
+        <div className="panel-h"><h2>Plan</h2><span className={`pill ${data.plan !== "free" ? "ok" : "plain"}`}>{data.plan === "growth" ? "Growth" : data.plan === "startup" ? "Startup" : "Free"}</span></div>
         <div className="pad" style={{ display: "grid", gap: 12 }}>
-          {data.plan === "startup" ? (
+          {data.plan !== "free" ? (
             <>
-              <p>Startup, $99/month. Unlimited keys, spend alerts in Slack, incident mode, the spend runner.{data.planUntil ? ` Paid through ${new Date(data.planUntil).toLocaleDateString()}.` : ""}</p>
+              <p>{data.plan === "growth" ? "Growth, $299/month. Everything in Startup, plus the tamper-evident audit log and evidence export." : "Startup, $99/month. Unlimited keys, spend alerts in Slack, incident mode, the spend runner."}{data.planUntil ? ` Paid through ${new Date(data.planUntil).toLocaleDateString()}.` : ""}</p>
+              {data.plan === "startup" && admin && <div><button className="small" onClick={() => api<{ url: string }>("/api/billing/checkout", { body: { plan: "growth" } }).then((r) => (location.href = r.url)).catch((e) => setErr(e))}>Upgrade to Growth</button></div>}
               {data.cancellable && admin && (cancelAsk ? <div className="row-btns"><button className="danger" onClick={() => { setCancelAsk(false); run("/api/billing/cancel", "Cancelled. You keep Startup until the end of the paid month."); }}>Yes, cancel at the end of the month</button><button onClick={() => setCancelAsk(false)}>Keep my plan</button></div> : <div><button className="small" onClick={() => setCancelAsk(true)}>Cancel plan</button></div>)}
             </>
           ) : (
             <>
               <p><b>Free:</b> the scanner, up to 5 tracked keys, rotation reminders by email.</p>
               <p><b>Startup, $99/month:</b> unlimited keys and hosts, spend tracking and spike alerts in Slack, incident mode, the spend runner, the Monday digest.</p>
-              <div><button className="primary" disabled={!admin} onClick={() => run("/api/billing/checkout")}>Upgrade to Startup</button></div>
+              <p><b>Growth, $299/month:</b> everything in Startup, plus a tamper-evident audit log and evidence export (PDF and CSV) for security questionnaires.</p>
+              <div className="row-btns"><button className="primary" disabled={!admin} onClick={() => run("/api/billing/checkout")}>Upgrade to Startup</button><button disabled={!admin} onClick={() => api<{ url: string }>("/api/billing/checkout", { body: { plan: "growth" } }).then((r) => (location.href = r.url)).catch((e) => setErr(e))}>Upgrade to Growth</button></div>
               {!admin && <p className="muted">Ask a workspace admin to upgrade.</p>}
             </>
           )}
         </div>
       </section>
 
+      <AuditPanel plan={data.plan} />
       {clerk && <section className="panel" id="team"><div className="panel-h"><h2>Team</h2></div><div className="pad"><Members /></div></section>}
     </>
   );

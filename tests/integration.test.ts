@@ -16,7 +16,7 @@ let db: typeof import("../src/lib/db").db, inv: typeof import("../src/lib/invent
 before(async () => {
   if (skip) return;
   ({ db } = await import("../src/lib/db")); inv = await import("../src/lib/inventory"); alerts = await import("../src/lib/alerts"); whop = await import("../src/lib/whop"); box = await import("../src/lib/secret-box");
-  await db.$executeRawUnsafe('TRUNCATE orgs, keys, key_locations, spend_daily, rotations, alerts, payment_events CASCADE');
+  await db.org.deleteMany({ where: { id: { notIn: ["addenda1", "addenda2"] } } }); await db.paymentEvent.deleteMany({});
 });
 const org = async (id: string, data: Record<string, unknown> = {}) => db.org.create({ data: { id, ...data } });
 
@@ -25,7 +25,7 @@ test("free plan stops at the 6th key; paid has no limit; re-adding a key adds a 
   await inv.addKeys("free1", [1, 2, 3, 4, 5].map((n) => inv.parseNewKey(k(n))));
   await assert.rejects(inv.addKeys("free1", [inv.parseNewKey(k(6))]), (e: { status: number; code: string }) => e.status === 402 && e.code === "UPGRADE");
   const r = await inv.addKeys("free1", [inv.parseNewKey(k(1, { host: "railway", ref: "api" }))]);
-  assert.deepEqual(r, { added: 0, updated: 1 });
+  assert.deepEqual(r, { added: 0, updated: 1, leakMatches: [] });
   assert.equal((await inv.listKeys("free1")).find((x) => x.fingerprint === fp(1))!.hosts.length, 2);
   await org("paid1", { plan: "startup", planUntil: new Date(Date.now() + 86400000 * 20) });
   await inv.addKeys("paid1", Array.from({ length: 8 }, (_, i) => inv.parseNewKey(k(100 + i))));
@@ -55,7 +55,7 @@ test("public and hardcoded locations drive risk; rotating resets the reminder an
   await org("r1");
   await inv.addKeys("r1", [inv.parseNewKey(k(200, { varName: "NEXT_PUBLIC_FAL_KEY", provider: "fal", prefix: null, exposure: "public" }))]);
   let [key] = await inv.listKeys("r1");
-  assert.ok(key.public); assert.equal(key.risk.score, 75); // no date 25 + public 40 + no cap 10
+  assert.ok(key.public); assert.equal(key.risk.score, 80); // no date 25 + public 40 + no known cap 15
   await inv.markRotated("r1", [key.id], "Mike", "playbook", fp(201));
   const d = await inv.getKey("r1", key.id);
   assert.equal(d.fingerprint, fp(201)); assert.equal(d.rotations.length, 1); assert.equal(d.risk.dueInDays, 7);
