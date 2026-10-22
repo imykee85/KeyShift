@@ -10,13 +10,21 @@ const ENDED = new Set(["canceled", "cancelled", "expired", "completed"]);
 const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 const idOf = (v: unknown) => text(v) ?? (v && typeof v === "object" ? text((v as { id?: unknown }).id) : undefined);
 
-export async function createCheckout(orgId: string, returnUrl: string) {
-  const plan = process.env.WHOP_PLAN_STARTUP;
+const whopPlan = (p: "startup" | "growth") => (p === "growth" ? process.env.WHOP_PLAN_GROWTH : process.env.WHOP_PLAN_STARTUP);
+function ourPlan(whopId: string | undefined): "startup" | "growth" | undefined {
+  if (!whopId) return undefined;
+  if (whopId === process.env.WHOP_PLAN_GROWTH) return "growth";
+  if (whopId === process.env.WHOP_PLAN_STARTUP) return "startup";
+  return undefined;
+}
+
+export async function createCheckout(orgId: string, returnUrl: string, planId: "startup" | "growth" = "startup") {
+  const plan = whopPlan(planId);
   if (!process.env.WHOP_API_KEY || !plan) throw new HttpError(503, "Payments are not set up yet.");
   const res = await fetch(`${API()}/checkout_configurations`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.WHOP_API_KEY}` },
-    body: JSON.stringify({ plan_id: plan, ...(process.env.WHOP_COMPANY_ID ? { account_id: process.env.WHOP_COMPANY_ID } : {}), redirect_url: returnUrl, metadata: { orgId, planId: "startup" } }),
+    body: JSON.stringify({ plan_id: plan, ...(process.env.WHOP_COMPANY_ID ? { account_id: process.env.WHOP_COMPANY_ID } : {}), redirect_url: returnUrl, metadata: { orgId, planId } }),
   });
   if (!res.ok) { console.error("whop checkout failed", res.status); throw new HttpError(502, "The checkout could not be opened. Try again in a moment."); }
   const b = (await res.json()) as { purchase_url?: string };
@@ -48,10 +56,12 @@ export async function handleWebhook(raw: string, headers: Headers): Promise<{ st
   let outcome = "ignored";
 
   if (ev.type === "payment.succeeded") {
-    const planOk = !process.env.WHOP_PLAN_STARTUP || [idOf(d.plan), text(d.plan_id), text(meta.planId) === "startup" ? process.env.WHOP_PLAN_STARTUP : undefined].includes(process.env.WHOP_PLAN_STARTUP);
+    // Which of our plans was paid: Whop's plan id first, else our metadata (first payment), else the workspace's current plan (renewal).
+    let plan = ourPlan(idOf(d.plan) ?? text(d.plan_id)) ?? (text(meta.planId) === "growth" ? "growth" : text(meta.planId) === "startup" ? "startup" : undefined);
     if (!orgId) return { status: 422, outcome: "unmatched payment" }; // Whop retries; the membership id may be saved by then
-    if (planOk) {
-      await db.org.upsert({ where: { id: orgId }, update: { plan: "startup", planUntil: new Date(Date.now() + PERIOD_MS), ...(membershipId ? { whopMembershipId: membershipId } : {}) }, create: { id: orgId, plan: "startup", planUntil: new Date(Date.now() + PERIOD_MS), whopMembershipId: membershipId } });
+    if (!plan) { const cur = await db.org.findUnique({ where: { id: orgId }, select: { plan: true } }); if (cur?.plan === "growth" || cur?.plan === "startup") plan = cur.plan; }
+    if (plan) {
+      await db.org.upsert({ where: { id: orgId }, update: { plan, planUntil: new Date(Date.now() + PERIOD_MS), ...(membershipId ? { whopMembershipId: membershipId } : {}) }, create: { id: orgId, plan, planUntil: new Date(Date.now() + PERIOD_MS), whopMembershipId: membershipId } });
       outcome = "plan active";
     }
   } else if (ev.type === "membership.updated" || ev.type === "membership.activated") {

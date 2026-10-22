@@ -47,6 +47,8 @@ export async function runOrg(orgId: string, now = new Date()) {
   const due = weekday === "Mon" && hour >= 6 && (!org.lastDigestAt || now.getTime() - org.lastDigestAt.getTime() > 5 * 86_400_000);
   if (due && keys.length && (slack || org.alertEmail)) {
     const items = itemsFor(keys);
+    const open = await db.incident.findMany({ where: { orgId, status: "open" }, include: { keys: { select: { state: true } } } });
+    for (const i of open) { const t = i.keys.filter((k) => k.state !== "not_affected"); items.unshift({ severity: "critical", label: `Incident: ${i.sourceName}`, last4: "", text: `${t.filter((k) => k.state !== "to_rotate").length}/${t.length} keys rotated.` }); }
     const text = digestText({ date: now, toRotate: keys.filter((k) => k.risk.dueInDays === null || k.risk.dueInDays <= 0).length, spikes: keys.filter((k) => k.activeSpike).length, exposed: keys.filter((k) => k.public || k.hardcoded).length, items, appUrl: appUrl() });
     const ok = (slack && (await sendSlack(slack, text))) || (org.alertEmail && (await sendEmail(org.alertEmail, "Keyshift weekly", text.replace(/\*/g, "").replace(/<([^|]+)\|[^>]+>/g, "$1"))));
     if (ok) { await db.org.update({ where: { id: orgId }, data: { lastDigestAt: now } }); sent.push("digest"); }

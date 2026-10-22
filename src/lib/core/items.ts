@@ -4,9 +4,10 @@ import { median } from "./risk";
 import { money } from "./messages";
 
 export interface ItemKey { label: string; last4: string; activeSpike: boolean; public: boolean; hardcoded: boolean; rotationDays: number; series: { usd: number }[]; risk: { dueInDays: number | null } }
+/** Time-aware: usage data arrives late, so never claim real-time detection. */
 export function spikeText(k: ItemKey) {
   const last = k.series[k.series.length - 1];
-  return `${money(last?.usd ?? 0)} in one day vs ${money(median(k.series.slice(-15, -1).map((s) => s.usd)))} normal. Check usage, then rotate.`;
+  return `Spend on ${(last as { day?: string })?.day ?? "the latest day"} was ${money(last?.usd ?? 0)} vs a ${money(median(k.series.slice(-15, -1).map((s) => s.usd)))} normal. Usage data can be up to a day old. Check usage, then rotate.`;
 }
 export function itemsFor(keys: ItemKey[]): DigestItem[] {
   const items: DigestItem[] = [];

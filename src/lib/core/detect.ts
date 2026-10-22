@@ -34,7 +34,7 @@ export const NAME_RULES: [RegExp, string][] = [
   [/STABILITY/, "stability"], [/SUPABASE_SERVICE/, "supabase"], [/STRIPE_SECRET/, "stripe"],
 ];
 export const PUBLIC_PREFIX = /^(NEXT_PUBLIC_|VITE_|EXPO_PUBLIC_|REACT_APP_|NUXT_PUBLIC_|PUBLIC_|GATSBY_)/;
-export const PLACEHOLDER = /x{6,}|your[_-]?(api|key)|example|changeme|<[^>]*>|\.\.\./i;
+export const PLACEHOLDER = /x{6,}|your[_-]?(api|key)|example|changeme|<[^>]*>|\.\.\.|\$\{[^}]*\}|^\$[A-Za-z_]/i;
 export const NON_AI = new Set(["stripe", "aws", "github", "database", "supabase"]);
 export const PREFIXES = ["sk-ant-api03", "sk-ant-admin01", "sk-or-v1", "sk-proj", "sk-svcacct", "sk-admin", "gsk", "xai", "AIza", "r8", "hf", "pplx", "tgp_v1", "fw", "sk_live", "rk_live", "AKIA", "ghp", "gho", "ghs", "github_pat", "postgresql", "postgres", "mysql", "mongodb+srv", "mongodb", "redis", "sk"];
 const CODE_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|go|rb|java|kt|swift|php|rs|cs|json|ya?ml|toml|ipynb|sh|vue|svelte)$/i;

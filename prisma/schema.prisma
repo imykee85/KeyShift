@@ -23,10 +23,14 @@ model Org {
   slackWebhookEnc     String?   @map("slack_webhook_enc") // AES-GCM, never shown again
   alertEmail          String?   @map("alert_email")
   ingestTokenHash     String?   @unique @map("ingest_token_hash")
+  leakCheck           Boolean   @default(true) @map("leak_check")
   lastDigestAt        DateTime? @map("last_digest_at")
   createdAt           DateTime  @default(now()) @map("created_at")
   keys                Key[]
   alerts              Alert[]
+  components          Component[]
+  incidents           Incident[]
+  audit               AuditEvent[]
   @@map("orgs")
 }
 
@@ -43,7 +47,11 @@ model Key {
   ownerName     String?       @map("owner_name")
   rotationDays  Int           @map("rotation_days")
   lastRotatedAt DateTime?     @map("last_rotated_at") @db.Date
-  spendCapSet   Boolean       @default(false) @map("spend_cap_set")
+  capStatus     String        @default("unknown") @map("cap_status") // verified | declared | unknown | none
+  capUsd        Decimal?      @map("cap_usd") @db.Decimal(12, 2)
+  capPeriod     String?       @map("cap_period") // daily | monthly | total
+  capVerifiedAt DateTime?     @map("cap_verified_at") // last check (runner) or last confirmation (declared)
+  capSource     String?       @map("cap_source") // runner | manual
   status        String        @default("active") // active | revoked
   playbook      Json          @default("{}") // step -> done
   createdAt     DateTime      @default(now()) @map("created_at")
@@ -51,6 +59,7 @@ model Key {
   spend         SpendDaily[]
   rotations     Rotation[]
   alerts        Alert[]
+  incidentKeys  IncidentKey[]
   @@unique([orgId, fingerprint])
   @@index([orgId])
   @@map("keys")
@@ -64,6 +73,12 @@ model KeyLocation {
   ref         String // project + env, or repo + path
   varName     String?  @map("var_name")
   exposure    String? // public | hardcoded
+  context     String   @default("runtime") // host_store | runtime | build | ci | local_dev
+  runtimeRef  String?  @map("runtime_ref") // groups locations that share one process/env, e.g. "worker:production"
+  tool        String? // cursor | claude_desktop | claude_code | zed | shell | ... (CLI)
+  agentReadable Boolean @default(false) @map("agent_readable")
+  fileMode    String?  @map("file_mode")
+  gitTracked  Boolean? @map("git_tracked")
   firstSeenAt DateTime @default(now()) @map("first_seen_at")
   lastSeenAt  DateTime @default(now()) @map("last_seen_at")
   @@unique([keyId, host, ref, varName])
@@ -117,4 +132,106 @@ model PaymentEvent {
   outcome   String
   createdAt DateTime @default(now()) @map("created_at")
   @@map("payment_events")
+}
+
+// Addendum A: things that can be compromised, and incidents declared against them.
+model Component {
+  id                 String             @id @default(cuid())
+  orgId              String             @map("org_id")
+  org                Org                @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind               String // host | package | image | workflow | tool | vendor
+  name               String
+  version            String?
+  ecosystem          String? // npm | pypi | docker | actions | other
+  highConcentration  Boolean            @default(false) @map("high_concentration")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  runtimes           ComponentRuntime[]
+  incidents          Incident[]
+  @@unique([orgId, kind, name])
+  @@map("components")
+}
+
+model ComponentRuntime {
+  componentId String    @map("component_id")
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  runtimeRef  String    @map("runtime_ref")
+  @@id([componentId, runtimeRef])
+  @@map("component_runtimes")
+}
+
+model Incident {
+  id            String        @id @default(cuid())
+  orgId         String        @map("org_id")
+  org           Org           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  componentId   String?       @map("component_id")
+  component     Component?    @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  sourceKind    String        @map("source_kind")
+  sourceName    String        @map("source_name")
+  windowStart   DateTime?     @map("window_start")
+  windowEnd     DateTime?     @map("window_end")
+  statementUrl  String?       @map("statement_url")
+  verification  String        @default("unverified") // unverified | vendor_confirmed
+  notes         String?
+  nextUpdate    String?       @map("next_update")
+  cleanBuild    Boolean       @default(false) @map("clean_build") // package/image: rebuilt clean before rotating
+  cleanOverride Boolean       @default(false) @map("clean_override")
+  status        String        @default("open") // open | closed
+  openedBy      String?       @map("opened_by")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  closedAt      DateTime?     @map("closed_at")
+  keys          IncidentKey[]
+  @@index([orgId, status])
+  @@map("incidents")
+}
+
+model IncidentKey {
+  incidentId       String    @map("incident_id")
+  incident         Incident  @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  keyId            String    @map("key_id")
+  key              Key       @relation(fields: [keyId], references: [id], onDelete: Cascade)
+  evidence         String // exposed | rotated_before | rotated_after | abuse_signal | not_affected
+  priority         Int
+  state            String    @default("to_rotate") // to_rotate | rotated | not_affected | accepted_risk
+  fingerprintAtOpen String   @map("fingerprint_at_open") // the value that was live when declared (for the leak list, if the owner opts in)
+  revokedConfirmed Boolean   @default(false) @map("revoked_confirmed")
+  reason           String? // accepted risk, one line
+  contributed      Boolean   @default(false) // its hash was added to the known-leak list (opt-in)
+  rotatedAt        DateTime? @map("rotated_at")
+  newFingerprint   String?   @map("new_fingerprint")
+  @@id([incidentId, keyId])
+  @@map("incident_keys")
+}
+
+// Addendum B: tamper-evident, append-only audit log (a trigger in scripts/db-extra.sql blocks UPDATE and DELETE).
+model AuditEvent {
+  id        BigInt   @id @default(autoincrement())
+  orgId     String   @map("org_id")
+  org       Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actor     String?
+  kind      String // key_added | rotated | policy_changed | cap_changed | incident_opened | incident_closed | export_generated
+  subject   Json // ids, labels, fingerprints, dates. Never raw values.
+  createdAt DateTime @default(now()) @map("created_at")
+  prevHash  String   @map("prev_hash")
+  hash      String
+  @@index([orgId, id])
+  @@map("audit_events")
+}
+
+// Addendum B: hashes of publicly exposed keys. Never a raw value.
+model LeakEntry {
+  hashPrefix       String   @map("hash_prefix") @db.Char(5)
+  hashSuffix       String   @map("hash_suffix") @db.Char(59)
+  firstSeen        DateTime @default(now()) @map("first_seen") @db.Date
+  sourceClass      String   @map("source_class") // public_repo | paste | partner | user_reported
+  contributorKeyId String?  @map("contributor_key_id") // user_reported only, so the owner can withdraw it
+  @@id([hashPrefix, hashSuffix])
+  @@index([hashPrefix])
+  @@map("leak_corpus")
+}
+
+// Addendum B 9: opt-in scan counts from the public page (a number per day, nothing else).
+model ScanCount {
+  day DateTime @id @db.Date
+  n   Int      @default(0)
+  @@map("scan_counts")
 }

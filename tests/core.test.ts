@@ -38,10 +38,10 @@ test("containsSecret catches real-looking values and ignores placeholders", () =
 });
 
 const day = (s: string) => new Date(s + "T00:00:00Z");
-const base = { rotationDays: 7, isAI: true, spendCapSet: true, public: false, hardcoded: false, hostCount: 1, activeSpike: false };
-test("risk: no rotation date is +25, AI without cap +10", () => {
+const base = { rotationDays: 7, isAI: true, cap: "verified" as const, public: false, hardcoded: false, hostCount: 1, activeSpike: false };
+test("risk: no rotation date is +25, AI with no known cap +15", () => {
   assert.equal(riskOf({ ...base, lastRotatedAt: null }).score, 25);
-  assert.equal(riskOf({ ...base, lastRotatedAt: null, spendCapSet: false }).score, 35);
+  assert.equal(riskOf({ ...base, lastRotatedAt: null, cap: "unknown" as const }).score, 40);
 });
 test("risk: overdue is 20 + 1.5/day, capped at 40", () => {
   const today = day("2026-10-22");
@@ -58,7 +58,7 @@ test("risk: public 40, hardcoded 30, extra hosts 8 each, spike 25, capped at 100
   const today = day("2026-10-22"), fresh = day("2026-10-21");
   assert.equal(riskOf({ ...base, lastRotatedAt: fresh, public: true }, today).score, 40);
   assert.equal(riskOf({ ...base, lastRotatedAt: fresh, hostCount: 3 }, today).score, 16);
-  assert.equal(riskOf({ ...base, lastRotatedAt: null, public: true, hardcoded: true, activeSpike: true, spendCapSet: false }, today).score, 100);
+  assert.equal(riskOf({ ...base, lastRotatedAt: null, public: true, hardcoded: true, activeSpike: true, cap: "unknown" as const }, today).score, 100);
   assert.equal(riskOf({ ...base, lastRotatedAt: fresh, public: true }, today).level, "Elevated");
 });
 test("spike rule (fixture 11)", () => {
@@ -68,9 +68,9 @@ test("spike rule (fixture 11)", () => {
   assert.deepEqual([...flaggedDays(series)], ["2026-10-15"]);
 });
 test("playbook adds the move-server-side step only for public keys and the cap step only without a cap", () => {
-  assert.ok(stepsFor({ public: true, spendCapSet: true, isAI: true }).some((s) => s.id === "unprefix"));
-  assert.ok(!stepsFor({ public: false, spendCapSet: true, isAI: true }).some((s) => s.id === "unprefix" || s.id === "cap"));
-  assert.ok(stepsFor({ public: false, spendCapSet: false, isAI: true }).some((s) => s.id === "cap"));
+  assert.ok(stepsFor({ public: true, cap: "verified" as const, isAI: true }).some((s) => s.id === "unprefix"));
+  assert.ok(!stepsFor({ public: false, cap: "verified" as const, isAI: true }).some((s) => s.id === "unprefix" || s.id === "cap"));
+  assert.ok(stepsFor({ public: false, cap: "unknown" as const, isAI: true }).some((s) => s.id === "cap"));
 });
 test("incident status and digest text", () => {
   const t = incidentStatus({ host: "Vercel", done: 3, total: 5, remaining: ["OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"], date: day("2026-10-22") });

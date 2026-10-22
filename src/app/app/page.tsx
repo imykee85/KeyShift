@@ -5,6 +5,7 @@ import type { KeyView, Me } from "@/lib/types";
 import { HOSTS } from "@/lib/core/playbook";
 import { itemsFor } from "@/lib/core/items";
 import { digestText } from "@/lib/core/messages";
+import { worstCase, worstCaseText } from "@/lib/core/caps";
 
 export default function Overview() {
   const { data, error } = useApi<{ keys: KeyView[] }>("/api/keys");
@@ -25,6 +26,7 @@ export default function Overview() {
   const attention = keys.filter((k) => k.risk.score >= 30);
   const byHost = new Map<string, KeyView[]>();
   keys.forEach((k) => k.hosts.forEach((h) => byHost.set(h, [...(byHost.get(h) ?? []), k])));
+  const wc = worstCase(keys.map((k) => ({ isAI: k.isAI, cap: k.cap, capUsd: k.capUsd, capPeriod: k.capPeriod })));
   const digest = digestText({ date: new Date(), toRotate: overdue, spikes, exposed, items: itemsFor(keys), appUrl: typeof location === "undefined" ? "" : location.origin });
 
   return (
@@ -33,6 +35,11 @@ export default function Overview() {
         <div><h1>Overview</h1><p>{me?.workspace}{me?.plan === "free" ? ` · Free plan, ${me.keys} of ${me.keyLimit} keys` : " · Startup plan"}</p></div>
         <div className="row-btns"><Link className="btn" href="/app/scan">Scan</Link><Link className="btn primary" href="/app/keys">All keys</Link></div>
       </div>
+      {me && me.openIncidents > 0 && <div className="notice err"><span><b>{me.openIncidents} open incident{me.openIncidents === 1 ? "" : "s"}.</b> Keys in the blast radius are waiting to be rotated.</span><Link className="btn primary small" href="/app/incident">Open the checklist</Link></div>}
+      <section className="panel pad" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <div><span className="label">Worst-case loss if every AI key leaked</span><div style={{ font: "500 28px/1.2 var(--f-display)", letterSpacing: "-.03em", marginTop: 8 }}>{worstCaseText(wc)}</div></div>
+        <p className="muted" style={{ maxWidth: "44ch", fontSize: 14 }}>A cap at the provider is the only control that limits loss once a key leaks. Set or declare one on each key.</p>
+      </section>
       <div className="stats">
         <div className="stat"><span className="label">Tracked</span><b>{keys.length}</b></div>
         <div className={`stat ${overdue ? "warn" : ""}`}><span className="label">To rotate</span><b>{overdue}</b></div>

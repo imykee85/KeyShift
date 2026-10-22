@@ -1,7 +1,7 @@
 <title>Keyshift</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%272%27 width=%2728%27 height=%2728%27 rx=%278%27 fill=%27%2311151C%27/%3E%3Ccircle cx=%2712%27 cy=%2716%27 r=%274.5%27 fill=%27none%27 stroke=%27%23E2AE62%27 stroke-width=%272.4%27/%3E%3Cpath d=%27M16.5 16h9M22 16v4M25.5 16v3%27 stroke=%27%23E2AE62%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://usekeyshift.com; form-action 'none'; base-uri 'none'">
 <meta property="og:title" content="Keyshift: AI key exposure scanner">
 <meta property="og:description" content="Paste a .env and see which AI keys are exposed. Runs in your browser, sends nothing.">
 <meta property="og:image" content="https://usekeyshift.com/og.png">
@@ -194,6 +194,12 @@ textarea{display:block;width:100%;min-height:300px;resize:vertical;border:0;back
 .tag.public,.tag.hardcoded,.tag.server{font:500 11.5px/1 var(--f);padding:5px 8px;border-radius:7px;white-space:nowrap;border:0;box-shadow:none}
 .tag.public{background:var(--crit-soft);color:var(--crit)}.tag.hardcoded{background:var(--warn-soft);color:var(--warn)}.tag.server{background:var(--ok-soft);color:var(--ok)}
 .empty{padding:16px;color:var(--muted);font-size:14px}
+.blast{margin:8px 16px 0;padding:14px 16px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:14px}
+.blast ul{margin:8px 0 0;padding-left:18px;color:var(--ink2);display:grid;gap:3px}
+.leak{padding:14px 16px 0;display:grid;gap:8px}
+.lk{font:500 11.5px/1 var(--f);padding:5px 8px;border-radius:7px;white-space:nowrap}
+.lk.hit{background:var(--crit-soft);color:var(--crit)}.lk.miss{background:#EFEFEF;color:var(--ink2)}
+.btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .share{padding:16px;border-top:1px solid var(--line);display:grid;gap:12px}
 .share img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;transition:.25s;pointer-events:none;z-index:20}
@@ -323,7 +329,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
         <span></span><div class="gh"><span>What Keyshift tracks for every key</span></div><span></span>
         <div class="gn end">Leak scanners</div><div class="gn mid">Detection by format &amp; name</div><div class="gn mid">Browser exposure</div><div class="gn mid">Every host it lives on</div><div class="gn end">Secret managers</div>
         <div class="gn end">Provider dashboards</div><div class="gn mid">Rotation policy &amp; owner</div><div class="gn mid">Zero-downtime playbook</div><div class="gn mid">Daily spend &amp; spikes</div><div class="gn end">Cloud key services</div>
-        <div class="gn end">Slack</div><div class="gn mid">Instant alerts</div><div class="gn mid">Incident mode</div><div class="gn mid">Monday digest</div><div class="gn end">Your CI runner</div>
+        <div class="gn end">Slack</div><div class="gn mid">Instant alerts</div><div class="gn mid">Incident blast radius</div><div class="gn mid">Worst-case loss</div><div class="gn end">Your CI runner</div>
       </div>
       <div class="gap-note"><span>Others: find leaks in code, or store secrets.</span><span>Keyshift: manages the AI keys you already run, and never holds one.</span></div>
     </div>
@@ -332,7 +338,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 
 <section class="sec dots" id="scan">
   <div class="wrap">
-    <div class="sec-head"><span class="tag">Free scanner</span><h2>See your exposure in ten seconds</h2><p>Paste a .env, a config file or code. It runs in this tab; the page is not allowed to make a single network request.</p></div>
+    <div class="sec-head"><span class="tag">Free scanner</span><h2>See your exposure in ten seconds</h2><p>Paste a .env, a config file or code. It runs in this tab and sends nothing. The optional leak check sends 5 characters of a hash, and only when you press it.</p></div>
     <div class="scan-grid">
       <div class="panel">
         <div class="panel-h">
@@ -348,7 +354,9 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
           <div class="drop">Drop files to scan</div>
         </div>
         <div class="panel-f">
-          <label class="chk" for="clearAfter"><input type="checkbox" id="clearAfter" checked> Clear the box after scanning</label>
+          <div style="display:grid;gap:6px"><label class="chk" for="clearAfter"><input type="checkbox" id="clearAfter" checked> Clear the box after scanning</label>
+          <!-- Opt-in, unchecked by default: sends the number 1 to count a scan. Nothing about the scan itself. -->
+          <label class="chk" for="countScan"><input type="checkbox" id="countScan"> Help us count scans (sends the number 1)</label></div>
           <div class="btns"><button type="button" class="btn small" id="sampleBtn">Load sample</button><button type="button" class="btn dark small" id="scanBtn">Scan locally</button></div>
         </div>
       </div>
@@ -373,8 +381,16 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
           <div class="fhead"><span class="label">Other secrets</span></div>
           <div id="otherList"></div>
         </div>
+        <div class="blast" id="blast" hidden>
+          <p id="blastLine"></p>
+          <ul><li>One provider key per service and per environment.</li><li>Cap spend at the provider for every AI key here.</li><li>Keep keys server-side, never behind a public prefix.</li></ul>
+        </div>
+        <div class="leak" id="leakBox" hidden>
+          <div class="btns" style="align-items:center"><button type="button" class="btn small" id="leakBtn">Check against known leaks</button><span class="label" style="line-height:1.4">Sends only the first 5 characters of a one-way hash. Never the key.</span></div>
+          <p id="leakOut" class="verdict" aria-live="polite"></p>
+        </div>
         <div class="share">
-          <span class="label">Share card · no fingerprints, no last 4</span>
+          <div class="btns" style="justify-content:space-between;align-items:center"><span class="label">Share card · no fingerprints, no last 4</span><span class="btns" role="group" aria-label="Card"><button type="button" class="btn small" id="cardExposure" aria-pressed="true">Exposure</button><button type="button" class="btn small" id="cardBlast" aria-pressed="false">Blast radius</button></span></div>
           <img id="cardImg" alt="Share card showing the exposure score">
           <div class="btns"><button type="button" class="btn small" id="dlBtn">Download image</button><button type="button" class="btn small" id="copyBtn">Copy text</button><a class="btn dark small" id="cta" href="/sign-up">Track these keys and get rotation reminders</a></div>
         </div>
@@ -388,16 +404,16 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     <div>
       <span class="tag">Verify it in under a minute</span>
       <h2 style="font-size:clamp(30px,4vw,42px);line-height:1.08;margin-top:16px">Don't trust us. Check the page.</h2>
-      <p style="color:var(--ink2);margin-top:14px;max-width:52ch">A tool that asks for live secrets has to prove it can't leak them. This page is one file with no outside scripts, fonts or images, and its security policy forbids every network request.</p>
+      <p style="color:var(--ink2);margin-top:14px;max-width:52ch">A tool that asks for live secrets has to prove it can't leak them. This page is one file with no outside scripts, fonts or images, and its security policy allows exactly one address, used only when you ask.</p>
       <ol class="steps">
-        <li><div><b>Open DevTools, Network tab.</b><span>Scan anything. The list stays empty.</span></div></li>
-        <li><div><b>Read the response headers.</b><span>Content-Security-Policy: connect-src 'none'.</span></div></li>
+        <li><div><b>Open DevTools, Network tab.</b><span>Scan anything. The list stays empty until you press the leak check, which shows one short request per key: a 5-character prefix.</span></div></li>
+        <li><div><b>Read the response headers.</b><span>Content-Security-Policy allows connections to exactly one address, usekeyshift.com, used only if you press "Check against known leaks" or tick the scan counter.</span></div></li>
         <li><div><b>Look at what is kept.</b><span>Provider, a SHA-256 fingerprint, the format prefix and the last 4 characters. The value is dropped the moment it is hashed.</span></div></li>
       </ol>
     </div>
     <div class="code" aria-label="What leaves the scanner"><span class="c">// the page's security policy</span>
 default-src <span class="k">'none'</span>;
-connect-src <span class="k">'none'</span>;
+connect-src <span class="k">https://usekeyshift.com</span>;  <span class="c">// leak check only, on click</span>
 form-action <span class="k">'none'</span>;
 
 <span class="c">// what the app stores, ever</span>
@@ -418,8 +434,8 @@ form-action <span class="k">'none'</span>;
     <div class="sec-head"><span class="tag">Pricing</span><h2>Cheaper than one leaked key</h2></div>
     <div class="prices">
       <div class="price"><span class="label">Free</span><div class="amt">$0</div><ul><li>The scanner, unlimited</li><li>Track up to 5 keys</li><li>Rotation reminders by email</li></ul><a class="btn" href="/sign-up">Start free</a></div>
-      <div class="price feat"><span class="label">Startup</span><div class="amt">$99<small> /month</small></div><ul><li>Unlimited keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode and playbooks</li><li>Spend runner and Monday digest</li><li>Team workspaces</li></ul><a class="btn" id="cta2" href="/sign-up">Start with Startup</a></div>
-      <div class="price"><span class="label">Growth · in build</span><div class="amt">$299<small> /month</small></div><ul><li>Customer-side auto-rotation</li><li>Host connectors and GitHub App</li><li>SSO and audit log</li></ul><span class="btn" aria-disabled="true">In build</span></div>
+      <div class="price feat"><span class="label">Startup</span><div class="amt">$99<small> /month</small></div><ul><li>Unlimited keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode for hosts, packages, CI and vendors</li><li>Spend runner and Monday digest</li><li>Team workspaces</li></ul><a class="btn" id="cta2" href="/sign-up">Start with Startup</a></div>
+      <div class="price"><span class="label">Growth</span><div class="amt">$299<small> /month</small></div><ul><li>Everything in Startup</li><li>Tamper-evident audit log</li><li>Evidence export (PDF and CSV) for security questionnaires</li><li>Coming: auto-rotation, host connectors, SSO</li></ul><a class="btn" href="/sign-up">Start with Growth</a></div>
     </div>
   </div>
 </section>
@@ -430,6 +446,8 @@ form-action <span class="k">'none'</span>;
 <script>
 /* ===== CONFIG ===== */
 const CONFIG = { name: "Keyshift", domain: "usekeyshift.com", signupUrl: "/sign-up" };
+/* The only address this page may contact (also the CSP's single connect-src), and only on an explicit click or tick. */
+const KS_ORIGIN = "https://usekeyshift.com";
 
 /* ===== LOGIC-START (pure; unit-tested) ===== */
 const DETECTORS = [
@@ -461,7 +479,7 @@ const NAME_RULES = [
   [/STABILITY/, 'stability'], [/SUPABASE_SERVICE/, 'supabase'], [/STRIPE_SECRET/, 'stripe'],
 ];
 const PUBLIC_PREFIX = /^(NEXT_PUBLIC_|VITE_|EXPO_PUBLIC_|REACT_APP_|NUXT_PUBLIC_|PUBLIC_|GATSBY_)/;
-const PLACEHOLDER = /x{6,}|your[_-]?(api|key)|example|changeme|<[^>]*>|\.\.\./i;
+const PLACEHOLDER = /x{6,}|your[_-]?(api|key)|example|changeme|<[^>]*>|\.\.\.|\$\{[^}]*\}|^\$[A-Za-z_]/i;
 const NON_AI = new Set(['stripe','aws','github','database','supabase']);
 const CODE_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|go|rb|java|kt|swift|php|rs|cs|json|ya?ml|toml|ipynb|sh|vue|svelte)$/i;
 const PREFIX_RE = /^(sk-ant-(?:api|admin)\d{2}|sk-or-v1|sk-proj|sk-svcacct|sk-admin|gsk|xai|AIza|r8|hf|pplx|tgp_v1|fw|sk_live|rk_live|AKIA|ghp|gho|ghs|github_pat|postgresql|postgres|mysql|mongodb\+srv|mongodb|redis|sk)/;
@@ -582,7 +600,7 @@ function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'
 
 function rowHTML(f){
   const sc=keyScore(f), lv=levelOf(sc).toLowerCase(); const loc=f.locations[0];
-  const tags=[ f.public?'<span class="tag public">in browser</span>':'', f.hardcoded?'<span class="tag hardcoded">hardcoded</span>':'', (!f.public&&!f.hardcoded)?'<span class="tag server">server-side</span>':'' ].join(' ');
+  const tags=[ f.public?'<span class="tag public">in browser</span>':'', f.hardcoded?'<span class="tag hardcoded">hardcoded</span>':'', (!f.public&&!f.hardcoded)?'<span class="tag server">server-side</span>':'', leakHits?(leakHits.has(f.fingerprint)?'<span class="lk hit">in a known-leak list</span>':'<span class="lk miss">not found</span>'):'' ].join(' ');
   const places=f.locations.map(l=>esc(l.source)+':'+l.line).join(', ');
   return `<div class="row"><span class="sev ${lv}"></span><div style="min-width:0"><div class="rname">${esc(loc.variable||LABELS[f.provider]||f.provider)}</div><div class="rmeta"><span>${esc(LABELS[f.provider]||f.provider)}</span><span class="mono">${esc((f.prefix||'')+'…'+f.last4)}</span><span>${places}</span></div></div><div>${tags}</div></div>`;
 }
@@ -599,15 +617,19 @@ function render(){
     : pub ? `${pub} key${pub>1?'s are':' is'} readable by anyone who opens your site. Rotate and move ${pub>1?'them':'it'} server-side first.`
     : hard ? `${hard} key${hard>1?'s are':' is'} written into code. Move to an environment variable and rotate.`
     : 'Every key stays on the server. Next step: put them on a rotation schedule.';
-  const risky=f=>keyScore(f)>0;
+  const risky=f=>keyScore(f)>0||(leakHits&&leakHits.has(f.fingerprint));
   const list=(arr,el)=>{ const shown=showAll?arr:arr.filter(risky); const hidden=arr.length-shown.length;
     el.innerHTML = shown.map(rowHTML).join('') + (hidden?`<div class="empty">${hidden} healthy ${hidden>1?'keys':'key'} hidden.</div>`:'') + (!arr.length?'<div class="empty">None found.</div>':''); };
   list(ai,$('aiList')); list(other,$('otherList'));
   $('roLabel').textContent='Read-out · baseline'+(isSample?' · sample':'');
+  $('blast').hidden=!current.length; $('leakBox').hidden=!current.length;
+  $('blastLine').innerHTML=`Everything in this file is readable by any code that runs in this service: <b>${ai.length} AI key${ai.length===1?'':'s'}, ${other.length} other secret${other.length===1?'':'s'}</b>.`;
   drawCard(score,level,ai.length,pub,hard,[...new Set(ai.map(f=>LABELS[f.provider]||f.provider))]);
 }
+let cardMode='exposure', leakHits=null, leakFound=0;
 function drawCard(score,level,ai,pub,hard,providers){
   const c=document.createElement('canvas'), W=1200,H=630; c.width=W;c.height=H; const g=c.getContext('2d');
+  if(cardMode==='blast') return drawBlast(c,g,W,H,ai,current.filter(f=>!f.isAI).length,providers);
   const col= score>=60?'#D14343':score>=30?'#B7791F':'#1F9D57';
   g.fillStyle='#F4F4F4'; g.fillRect(0,0,W,H);
   g.fillStyle='#D6D6D6'; for(let x=9;x<W;x+=18) for(let y=9;y<H;y+=18){g.fillRect(x,y,1.6,1.6);} g.fillStyle='#FFFFFF'; g.beginPath(); g.roundRect(40,40,W-80,H-80,28); g.fill();
@@ -623,20 +645,66 @@ function drawCard(score,level,ai,pub,hard,providers){
   const prov=providers.length?providers.join(' · '):'No AI keys found'; g.fillText(prov.length>60?prov.slice(0,58)+'…':prov,480,500);
   g.fillStyle='#A3A3A3'; g.font='500 22px '+mono; g.fillText('Scanned in the browser. Nothing left the tab.'+(CONFIG.domain?'  '+CONFIG.domain:''),72,570);
   $('cardImg').src=c.toDataURL('image/png'); drawCard.canvas=c;
-  cardText=`My AI key exposure (Keyshift baseline): ${score}/100, ${level}. ${ai} AI keys found, ${pub} shipped to the browser, ${hard} hardcoded. Providers: ${providers.join(', ')||'none'}. Scanned locally, nothing left the browser.`;
+  cardText=`My AI key exposure (Keyshift baseline): ${score}/100, ${level}. ${ai} AI keys found, ${pub} shipped to the browser, ${hard} hardcoded. Providers: ${providers.join(', ')||'none'}.`+(leakHits?` ${leakFound} found in a known-leak list.`:'')+` Scanned locally, nothing left the browser.`;
 }
+/* Second card: what any code running in this service could read. Counts and provider names only. */
+function drawBlast(c,g,W,H,ai,other,providers){
+  const mono='ui-monospace,Menlo,Consolas,monospace';
+  g.fillStyle='#F4F4F4'; g.fillRect(0,0,W,H);
+  g.fillStyle='#D6D6D6'; for(let x=9;x<W;x+=18) for(let y=9;y<H;y+=18){g.fillRect(x,y,1.6,1.6);} g.fillStyle='#FFFFFF'; g.beginPath(); g.roundRect(40,40,W-80,H-80,28); g.fill();
+  g.fillStyle='#141414'; g.font='600 26px '+mono; g.fillText('keyshift · blast radius',80,108);
+  g.font='600 84px system-ui,-apple-system,Segoe UI,sans-serif'; g.fillText(`${ai} AI key${ai===1?'':'s'} in one place`,80,250);
+  g.fillStyle='#6E6E6E'; g.font='500 30px system-ui,-apple-system,Segoe UI,sans-serif';
+  g.fillText(`plus ${other} other secret${other===1?'':'s'}. Any code running in this service can read them all.`,80,310);
+  const prov=providers.length?providers.join(' · '):'No AI keys found'; g.fillText(prov.length>70?prov.slice(0,68)+'…':prov,80,380);
+  for(let i=0;i<Math.min(ai,12);i++){ g.fillStyle=i<3?'#141414':'#BDBDBD'; g.beginPath(); g.roundRect(80+i*62,430,48,48,10); g.fill(); }
+  g.fillStyle='#A3A3A3'; g.font='500 22px '+mono; g.fillText('Scanned in the browser. Nothing left the tab.  '+CONFIG.domain,72,570);
+  $('cardImg').src=c.toDataURL('image/png'); drawCard.canvas=c;
+  cardText=`Blast radius (Keyshift): ${ai} AI keys and ${other} other secrets in one place. Any code running in this service can read them all. Providers: ${providers.join(', ')||'none'}. Scanned locally, nothing left the browser.`;
+}
+function setCard(mode){ cardMode=mode; $('cardExposure').setAttribute('aria-pressed',mode==='exposure'); $('cardBlast').setAttribute('aria-pressed',mode==='blast'); render(); }
+$('cardExposure').addEventListener('click',()=>setCard('exposure'));
+$('cardBlast').addEventListener('click',()=>setCard('blast'));
+
+/* Opt-in known-leak check (k-anonymity): one request per unique key, path = 5 hex characters of SHA-256(key), no body, no query, no cookies.
+   The full hash never leaves this tab; the comparison with the returned suffixes happens here. */
+$('leakBtn').addEventListener('click', async ()=>{
+  const fps=[...new Set(current.map(f=>f.fingerprint))]; if(!fps.length) return;
+  $('leakBtn').disabled=true; $('leakOut').textContent='Checking…';
+  try{
+    const hits=new Set(), buckets=new Map();
+    for(const fp of fps){
+      const pre=fp.slice(0,5);
+      if(!buckets.has(pre)){
+        const res=await fetch(KS_ORIGIN+'/api/leak/v1/range/'+pre,{method:'GET',credentials:'omit',referrerPolicy:'no-referrer',mode:'cors',cache:'default'});
+        if(!res.ok) throw new Error('lookup failed');
+        buckets.set(pre,new Set((await res.text()).split('\n').map(x=>x.trim().toLowerCase()).filter(Boolean)));
+      }
+      if(buckets.get(pre).has(fp.slice(5))) hits.add(fp);
+    }
+    leakHits=hits; leakFound=hits.size;
+    $('leakOut').textContent = hits.size
+      ? `${hits.size} ${hits.size===1?'key appears':'keys appear'} in a list of publicly exposed keys. Treat ${hits.size===1?'it':'them'} as exposed and rotate now.`
+      : 'Not found in our list. That does not mean the keys are safe. The list only covers exposures we know about.';
+    render();
+  }catch{ $('leakOut').textContent='The leak check could not be reached. Nothing else was sent; try again later.'; }
+  finally{ $('leakBtn').disabled=false; }
+});
+/* Optional scan counter: only when the visitor ticks it, and the body is the number 1. */
+function countScan(){ if($('countScan').checked){ fetch(KS_ORIGIN+'/api/metrics/scan',{method:'POST',body:'1',credentials:'omit',referrerPolicy:'no-referrer',mode:'cors',keepalive:true}).catch(()=>{}); } }
 
 async function runScan(texts){
   const all=new Map();
   for(const {text,source} of texts){ for(const f of await scanText(text,source,sha256)){
     if(all.has(f.fingerprint)){ const g=all.get(f.fingerprint); g.locations.push(...f.locations); g.public=g.public||f.public; g.hardcoded=g.hardcoded||f.hardcoded; } else all.set(f.fingerprint,f); } }
-  current=[...all.values()]; render();
+  current=[...all.values()]; leakHits=null; leakFound=0; $('leakOut').textContent=''; render();
   $('roTime').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 }
 $('scanBtn').addEventListener('click', async ()=>{
   const v=$('src').value; if(!v.trim()){ toast('Paste something to scan first.'); return; }
   isSample = v===sampleText; await runScan([{text:v,source:'pasted'}]);
   if($('clearAfter').checked){ $('src').value=''; $('sampleNote').hidden=true; $('srcLabel').textContent='cleared after scan'; }
+  countScan();
   toast(`Scanned. ${current.length} ${current.length===1?'secret':'secrets'} found, 0 bytes sent.`);
 });
 let sampleText=sample();
@@ -647,7 +715,7 @@ $('showAll').addEventListener('click',()=>{ showAll=!showAll; $('showAll').textC
 async function readFiles(list){
   const texts=[]; for(const f of list){ if(f.size>2*1024*1024){ toast(`${f.name} is over 2 MB and was skipped.`); continue; } texts.push({text:await f.text(), source:f.name}); }
   if(!texts.length) return; isSample=false; $('src').value=''; $('sampleNote').hidden=true; $('srcLabel').textContent=texts.map(t=>t.source).join(', ');
-  await runScan(texts); toast(`Scanned ${texts.length} ${texts.length>1?'files':'file'}, 0 bytes sent.`);
+  await runScan(texts); countScan(); toast(`Scanned ${texts.length} ${texts.length>1?'files':'file'}, 0 bytes sent.`);
 }
 $('files').addEventListener('change',e=>{ readFiles([...e.target.files]); e.target.value=''; });
 const dz=$('dropZone');

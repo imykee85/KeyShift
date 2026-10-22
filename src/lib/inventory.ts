@@ -5,13 +5,16 @@ import { FREE_KEY_LIMIT, isPaid } from "./plan";
 import { containsSecret, NON_AI, PREFIXES, PROVIDERS } from "./core/detect";
 import { HOSTS } from "./core/playbook";
 import { flaggedDays, riskOf, type Risk } from "./core/risk";
+import { effectiveCap, suggestedCap, type CapStatus } from "./core/caps";
+import { audit } from "./audit";
+import { inCorpus } from "./leak";
 
 const DAY = 86_400_000;
 export const dayStr = (d: Date) => d.toISOString().slice(0, 10);
 export const utcDay = (s: string) => { const d = new Date(s + "T00:00:00Z"); if (Number.isNaN(d.getTime()) || dayStr(d) !== s) throw new HttpError(400, `"${s}" is not a date (YYYY-MM-DD).`); return d; };
 
 /** Everything that arrives from a browser goes through here. A value that looks like a live secret is refused outright. */
-function cleanText(v: unknown, max: number, field: string, required = false): string | null {
+export function cleanText(v: unknown, max: number, field: string, required = false): string | null {
   if (v == null || v === "") { if (required) throw new HttpError(400, `${field} is required.`); return null; }
   if (typeof v !== "string") throw new HttpError(400, `${field} must be text.`);
   const s = v.trim();
@@ -20,7 +23,7 @@ function cleanText(v: unknown, max: number, field: string, required = false): st
   return s;
 }
 
-export interface NewKey { provider: string; fingerprint: string; prefix?: string | null; last4: string; label?: string; host: string; ref: string; varName?: string | null; exposure?: string | null }
+export interface NewKey { provider: string; fingerprint: string; prefix?: string | null; last4: string; label?: string; host: string; ref: string; varName?: string | null; exposure?: string | null; context?: string; runtimeRef?: string | null; tool?: string | null; agentReadable?: boolean; fileMode?: string | null; gitTracked?: boolean | null }
 
 export function parseNewKey(x: Record<string, unknown>): NewKey {
   const provider = cleanText(x.provider, 40, "Provider", true)!;
@@ -37,13 +40,20 @@ export function parseNewKey(x: Record<string, unknown>): NewKey {
   if (varName && !/^[A-Za-z_$][A-Za-z0-9_$.\-]*$/.test(varName)) throw new HttpError(400, "That variable name has characters it can't have.");
   const exposure = x.exposure == null ? null : String(x.exposure);
   if (exposure && exposure !== "public" && exposure !== "hardcoded") throw new HttpError(400, "Unknown exposure.");
-  return { provider, fingerprint, prefix, last4, label: cleanText(x.label, 120, "Label") ?? undefined, host, ref: cleanText(x.ref, 200, "Where it lives") || "default", varName, exposure };
+  const context = x.context == null ? "runtime" : String(x.context);
+  if (!["host_store", "runtime", "build", "ci", "local_dev"].includes(context)) throw new HttpError(400, "Unknown context.");
+  const tool = cleanText(x.tool, 40, "Tool");
+  if (tool && !/^[a-z0-9_-]+$/.test(tool)) throw new HttpError(400, "Unknown tool.");
+  const fileMode = x.fileMode == null ? null : String(x.fileMode);
+  if (fileMode && !/^0?[0-7]{3,4}$/.test(fileMode)) throw new HttpError(400, "A file mode looks like 0644.");
+  const ref = cleanText(x.ref, 200, "Where it lives") || "default";
+  return { provider, fingerprint, prefix, last4, label: cleanText(x.label, 120, "Label") ?? undefined, host, ref, varName, exposure, context, runtimeRef: cleanText(x.runtimeRef, 200, "Runtime") || ref, tool, agentReadable: x.agentReadable === true, fileMode, gitTracked: typeof x.gitTracked === "boolean" ? x.gitTracked : null };
 }
 
-/** Adds keys (or new locations of known keys). Free workspaces stop at FREE_KEY_LIMIT keys. */
-export async function addKeys(orgId: string, items: NewKey[], ownerName?: string) {
+/** Adds keys (or new locations of known keys). Free workspaces stop at FREE_KEY_LIMIT keys. Returns ids of keys found in the known-leak list. */
+export async function addKeys(orgId: string, items: NewKey[], ownerName?: string, actor?: string) {
   const org = await db.org.findUniqueOrThrow({ where: { id: orgId } });
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     let count = await tx.key.count({ where: { orgId, status: "active" } });
     let added = 0, updated = 0;
     for (const k of items) {
@@ -58,15 +68,22 @@ export async function addKeys(orgId: string, items: NewKey[], ownerName?: string
           rotationDays: isAI ? org.aiRotationDays : org.otherRotationDays,
         } });
         keyId = created.id; count++; added++;
+        await audit(orgId, actor ?? null, "key_added", { key: created.id, label: created.label, provider: k.provider, fingerprint: k.fingerprint, host: k.host }, tx);
       } else updated++;
       await tx.keyLocation.upsert({
         where: { keyId_host_ref_varName: { keyId: keyId!, host: k.host, ref: k.ref, varName: k.varName ?? "" } },
-        update: { lastSeenAt: new Date(), exposure: k.exposure ?? null },
-        create: { keyId: keyId!, host: k.host, ref: k.ref, varName: k.varName ?? "", exposure: k.exposure ?? null },
+        update: { lastSeenAt: new Date(), exposure: k.exposure ?? null, context: k.context, runtimeRef: k.runtimeRef, tool: k.tool, agentReadable: k.agentReadable, fileMode: k.fileMode, gitTracked: k.gitTracked },
+        create: { keyId: keyId!, host: k.host, ref: k.ref, varName: k.varName ?? "", exposure: k.exposure ?? null, context: k.context, runtimeRef: k.runtimeRef, tool: k.tool, agentReadable: k.agentReadable ?? false, fileMode: k.fileMode, gitTracked: k.gitTracked },
       });
     }
     return { added, updated };
   });
+  let leakMatches: string[] = [];
+  if (org.leakCheck) {
+    const hits = await inCorpus([...new Set(items.map((i) => i.fingerprint))]);
+    if (hits.size) leakMatches = (await db.key.findMany({ where: { orgId, fingerprint: { in: [...hits] } }, select: { id: true } })).map((k) => k.id);
+  }
+  return { ...result, leakMatches };
 }
 
 const withAll = { locations: true, spend: { orderBy: { day: "asc" as const }, where: { day: { gte: new Date(Date.now() - 45 * DAY) } } } } satisfies Prisma.KeyInclude;
@@ -74,12 +91,14 @@ type KeyFull = Prisma.KeyGetPayload<{ include: typeof withAll }>;
 
 export interface KeyView {
   id: string; provider: string; providerName: string; isAI: boolean; label: string; prefix: string | null; last4: string; fingerprint: string;
-  ownerName: string | null; rotationDays: number; lastRotatedAt: string | null; spendCapSet: boolean; status: string; playbook: Record<string, boolean>;
-  locations: { id: string; host: string; ref: string; varName: string | null; exposure: string | null; lastSeenAt: string }[];
+  ownerName: string | null; rotationDays: number; lastRotatedAt: string | null; status: string; playbook: Record<string, boolean>;
+  cap: CapStatus; capUsd: number | null; capPeriod: string | null; capCheckedAt: string | null; capSource: string | null; suggestedCap: number | null; spendAsOf: string | null;
+  locations: { id: string; host: string; ref: string; varName: string | null; exposure: string | null; lastSeenAt: string; context: string; runtimeRef: string | null; tool: string | null; agentReadable: boolean; fileMode: string | null; gitTracked: boolean | null }[];
+  openIncidents: number;
   hosts: string[]; public: boolean; hardcoded: boolean; spend30: number; series: { day: string; usd: number }[]; activeSpike: boolean; risk: Risk;
 }
 
-export function view(k: KeyFull, sensitivity: number, now = new Date()): KeyView {
+export function view(k: KeyFull, sensitivity: number, now = new Date(), openIncidents = 0): KeyView {
   const series = k.spend.map((s) => ({ day: dayStr(s.day), usd: Number(s.usd) }));
   const flagged = flaggedDays(series, sensitivity);
   const recent = new Set([dayStr(now), dayStr(new Date(now.getTime() - DAY))]);
@@ -87,20 +106,26 @@ export function view(k: KeyFull, sensitivity: number, now = new Date()): KeyView
   const hosts = [...new Set(k.locations.map((l) => l.host))];
   const pub = k.locations.some((l) => l.exposure === "public"), hard = k.locations.some((l) => l.exposure === "hardcoded");
   const cutoff = dayStr(new Date(now.getTime() - 30 * DAY));
+  const cap = effectiveCap({ capStatus: k.capStatus, capVerifiedAt: k.capVerifiedAt }, now);
+  const worldReadable = k.locations.some((l) => !!l.fileMode && (parseInt(l.fileMode, 8) & 0o004) !== 0);
   return {
     id: k.id, provider: k.provider, providerName: PROVIDERS[k.provider] ?? k.provider, isAI: k.isAI, label: k.label, prefix: k.prefix, last4: k.last4, fingerprint: k.fingerprint,
-    ownerName: k.ownerName, rotationDays: k.rotationDays, lastRotatedAt: k.lastRotatedAt ? dayStr(k.lastRotatedAt) : null, spendCapSet: k.spendCapSet, status: k.status,
+    ownerName: k.ownerName, rotationDays: k.rotationDays, lastRotatedAt: k.lastRotatedAt ? dayStr(k.lastRotatedAt) : null, status: k.status,
+    cap, capUsd: k.capUsd == null ? null : Number(k.capUsd), capPeriod: k.capPeriod, capCheckedAt: k.capVerifiedAt?.toISOString() ?? null, capSource: k.capSource,
+    suggestedCap: suggestedCap(series.filter((s) => s.day > cutoff).map((s) => s.usd)), spendAsOf: series.length ? series[series.length - 1].day : null, openIncidents,
     playbook: (k.playbook ?? {}) as Record<string, boolean>,
-    locations: k.locations.map((l) => ({ id: l.id, host: l.host, ref: l.ref, varName: l.varName || null, exposure: l.exposure, lastSeenAt: l.lastSeenAt.toISOString() })),
+    locations: k.locations.map((l) => ({ id: l.id, host: l.host, ref: l.ref, varName: l.varName || null, exposure: l.exposure, lastSeenAt: l.lastSeenAt.toISOString(), context: l.context, runtimeRef: l.runtimeRef, tool: l.tool, agentReadable: l.agentReadable, fileMode: l.fileMode, gitTracked: l.gitTracked })),
     hosts, public: pub, hardcoded: hard, spend30: series.filter((s) => s.day > cutoff).reduce((a, s) => a + s.usd, 0), series, activeSpike,
-    risk: riskOf({ lastRotatedAt: k.lastRotatedAt, rotationDays: k.rotationDays, isAI: k.isAI, spendCapSet: k.spendCapSet, public: pub, hardcoded: hard, hostCount: hosts.length, activeSpike }, now),
+    risk: riskOf({ lastRotatedAt: k.lastRotatedAt, rotationDays: k.rotationDays, isAI: k.isAI, cap, public: pub, hardcoded: hard, hostCount: hosts.length, activeSpike, agentReadable: k.locations.some((l) => l.agentReadable), worldReadable, gitTracked: k.locations.some((l) => l.gitTracked === true) }, now),
   };
 }
 
 export async function listKeys(orgId: string) {
   const org = await db.org.findUniqueOrThrow({ where: { id: orgId } });
   const keys = await db.key.findMany({ where: { orgId, status: "active" }, include: withAll, orderBy: { createdAt: "asc" } });
-  return keys.map((k) => view(k, org.spikeSensitivity)).sort((a, b) => b.risk.score - a.risk.score);
+  const open = await db.incidentKey.groupBy({ by: ["keyId"], where: { incident: { orgId, status: "open" }, state: "to_rotate" }, _count: true });
+  const openBy = new Map(open.map((o) => [o.keyId, o._count]));
+  return keys.map((k) => view(k, org.spikeSensitivity, new Date(), openBy.get(k.id) ?? 0)).sort((a, b) => b.risk.score - a.risk.score);
 }
 
 export async function getKey(orgId: string, id: string) {
@@ -110,14 +135,24 @@ export async function getKey(orgId: string, id: string) {
   return { ...view(k, org.spikeSensitivity), rotations: k.rotations.map((r) => ({ id: r.id, method: r.method, by: r.rotatedBy, at: r.createdAt.toISOString(), newFingerprint: r.newFingerprint?.slice(0, 12) ?? null })) };
 }
 
-export async function updateKey(orgId: string, id: string, x: Record<string, unknown>) {
+export async function updateKey(orgId: string, id: string, x: Record<string, unknown>, actor: string | null = null) {
   const k = await db.key.findFirst({ where: { id, orgId } });
   if (!k) throw new HttpError(404, "That key isn't in this workspace.");
   const data: Prisma.KeyUpdateInput = {};
   if ("label" in x) data.label = cleanText(x.label, 120, "Label", true)!;
   if ("ownerName" in x) data.ownerName = cleanText(x.ownerName, 80, "Owner");
   if ("rotationDays" in x) { const n = Number(x.rotationDays); if (![1, 7, 14, 30, 60, 90].includes(n)) throw new HttpError(400, "Rotation policy must be 1, 7, 14, 30, 60 or 90 days."); data.rotationDays = n; }
-  if ("spendCapSet" in x) data.spendCapSet = !!x.spendCapSet;
+  if ("cap" in x) {
+    const c = String(x.cap);
+    if (!["declared", "none", "unknown"].includes(c)) throw new HttpError(400, "A cap can be declared, none or unknown here. Verified caps come from the runner.");
+    data.capStatus = c; data.capSource = "manual"; data.capVerifiedAt = c === "declared" ? new Date() : null;
+    if (c === "declared") {
+      const usd = Number(x.capUsd); const period = String(x.capPeriod ?? "monthly");
+      if (!(usd > 0 && usd < 10_000_000)) throw new HttpError(400, "Give the cap in dollars.");
+      if (!["daily", "monthly", "total"].includes(period)) throw new HttpError(400, "A cap is daily, monthly or total.");
+      data.capUsd = usd; data.capPeriod = period;
+    } else { data.capUsd = null; data.capPeriod = null; }
+  }
   if ("lastRotatedAt" in x) { const d = x.lastRotatedAt ? utcDay(String(x.lastRotatedAt)) : null; if (d && d.getTime() > Date.now() + DAY) throw new HttpError(400, "That date is in the future."); data.lastRotatedAt = d; }
   if ("playbook" in x && x.playbook && typeof x.playbook === "object") {
     const p: Record<string, boolean> = {};
@@ -125,6 +160,23 @@ export async function updateKey(orgId: string, id: string, x: Record<string, unk
     data.playbook = p;
   }
   await db.key.update({ where: { id }, data });
+  if ("rotationDays" in data) await audit(orgId, actor, "policy_changed", { key: id, label: k.label, from: k.rotationDays, to: data.rotationDays });
+  if ("capStatus" in data) await audit(orgId, actor, "cap_changed", { key: id, label: k.label, status: data.capStatus, usd: data.capUsd ?? null, period: data.capPeriod ?? null });
+}
+
+/** Caps read by the customer's runner from the provider: verified, with the time of the check. */
+export async function setVerifiedCaps(orgId: string, caps: { key?: string; fingerprint?: string; cap_usd?: unknown; period?: unknown }[]) {
+  const keys = await db.key.findMany({ where: { orgId }, select: { id: true, fingerprint: true, label: true } });
+  let saved = 0;
+  for (const c of caps.slice(0, 500)) {
+    const k = keys.find((x) => x.fingerprint === c.fingerprint || x.label.toLowerCase() === String(c.key ?? "").toLowerCase());
+    const usd = Number(c.cap_usd), period = String(c.period ?? "monthly");
+    if (!k || !(usd >= 0) || !["daily", "monthly", "total"].includes(period)) continue;
+    await db.key.update({ where: { id: k.id }, data: usd === 0 ? { capStatus: "none", capUsd: null, capPeriod: null, capVerifiedAt: new Date(), capSource: "runner" } : { capStatus: "verified", capUsd: usd, capPeriod: period, capVerifiedAt: new Date(), capSource: "runner" } });
+    await audit(orgId, "runner", "cap_changed", { key: k.id, label: k.label, status: usd === 0 ? "none" : "verified", usd, period });
+    saved++;
+  }
+  return saved;
 }
 
 export async function markRotated(orgId: string, ids: string[], by: string, method: string, newFingerprint?: string | null) {
@@ -141,13 +193,16 @@ export async function markRotated(orgId: string, ids: string[], by: string, meth
       await tx.rotation.create({ data: { keyId: k.id, rotatedBy: by, method, oldFingerprint: k.fingerprint, newFingerprint: ids.length === 1 ? newFingerprint ?? null : null } });
       await tx.key.update({ where: { id: k.id }, data: { lastRotatedAt: today, playbook: {}, ...(newFingerprint && ids.length === 1 ? { fingerprint: newFingerprint } : {}) } });
       await tx.alert.updateMany({ where: { orgId, keyId: k.id, kind: { in: ["rotation_due", "exposure"] }, ackedAt: null }, data: { ackedAt: new Date() } });
+      await audit(orgId, by, "rotated", { key: k.id, label: k.label, method, old: k.fingerprint, new: newFingerprint && ids.length === 1 ? newFingerprint : null }, tx);
     }
   });
 }
 
-export async function removeKey(orgId: string, id: string) {
-  const r = await db.key.deleteMany({ where: { id, orgId } });
-  if (!r.count) throw new HttpError(404, "That key isn't in this workspace.");
+export async function removeKey(orgId: string, id: string, actor: string | null = null) {
+  const k = await db.key.findFirst({ where: { id, orgId } });
+  if (!k) throw new HttpError(404, "That key isn't in this workspace.");
+  await db.key.delete({ where: { id } });
+  await audit(orgId, actor, "key_removed", { key: id, label: k.label, fingerprint: k.fingerprint });
 }
 
 export async function removeLocation(orgId: string, keyId: string, locId: string) {

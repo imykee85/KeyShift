@@ -10,8 +10,8 @@ export const PLAYBOOK = [
 ] as const;
 export type StepId = (typeof PLAYBOOK)[number]["id"];
 
-export function stepsFor(k: { public: boolean; spendCapSet: boolean; isAI: boolean }) {
-  return PLAYBOOK.filter((s) => (!("onlyPublic" in s) || k.public) && (!("onlyNoCap" in s) || (!k.spendCapSet && k.isAI)));
+export function stepsFor(k: { public: boolean; cap: string; isAI: boolean }) {
+  return PLAYBOOK.filter((s) => (!("onlyPublic" in s) || k.public) && (!("onlyNoCap" in s) || (k.cap !== "verified" && k.cap !== "declared" && k.isAI)));
 }
 
 export const HOSTS: Record<string, { label: string; note: string }> = {

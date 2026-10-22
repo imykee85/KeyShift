@@ -1,0 +1,29 @@
+# Publishes the keyshift CLI to npm with provenance when a tag like cli-v0.1.0 is pushed.
+# Actions are pinned to commit SHAs; the job token is read-only except id-token (needed for provenance).
+name: Release CLI
+on:
+  push:
+    tags: ["cli-v*"]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, registry-url: "https://registry.npmjs.org" }
+      - name: Tag matches package version
+        run: test "cli-v$(node -p "require('./packages/cli/package.json').version")" = "${GITHUB_REF_NAME}"
+      - name: CLI tests (network blocked inside the scan)
+        run: node --test tests/cli.test.mjs
+      - name: Checksum
+        working-directory: packages/cli
+        run: sha256sum keyshift.mjs | tee keyshift.mjs.sha256
+      - name: Publish with provenance (no install scripts, no dependencies)
+        working-directory: packages/cli
+        run: npm publish --provenance --access public --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

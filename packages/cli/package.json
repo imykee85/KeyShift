@@ -1,0 +1,12 @@
+{
+  "name": "keyshift",
+  "version": "0.1.0",
+  "description": "Find AI provider keys on your machine: env files, agent and MCP configs, shell profiles. No network unless you ask.",
+  "type": "module",
+  "bin": { "keyshift": "keyshift.mjs" },
+  "files": ["keyshift.mjs", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/imykee85/KeyShift.git", "directory": "packages/cli" },
+  "keywords": ["secrets", "api-keys", "openai", "anthropic", "mcp", "security"]
+}

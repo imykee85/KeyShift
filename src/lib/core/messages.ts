@@ -9,7 +9,7 @@ export interface DigestItem { severity: "critical" | "warn"; label: string; last
 export function digestText(o: { date: Date; toRotate: number; spikes: number; exposed: number; items: DigestItem[]; appUrl: string }) {
   const d = o.date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const lines = [`*Keyshift weekly · ${d}*`, `${o.toRotate} to rotate · ${o.spikes} spend spike${o.spikes === 1 ? "" : "s"} · ${o.exposed} exposed`, ""];
-  for (const i of o.items.slice(0, 15)) lines.push(`${i.severity === "critical" ? "🔴" : "🟡"} ${i.label} (…${i.last4}): ${i.text}`);
+  for (const i of o.items.slice(0, 15)) lines.push(`${i.severity === "critical" ? "🔴" : "🟡"} ${i.label}${i.last4 ? ` (…${i.last4})` : ""}: ${i.text}`);
   if (!o.items.length) lines.push("✅ Nothing needs attention this week.");
   lines.push("", `<${o.appUrl}/app|Open Keyshift>`);
   return lines.join("\n");
