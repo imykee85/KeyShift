@@ -50,7 +50,7 @@ header{padding-block:22px;display:flex;align-items:center;justify-content:space-
 .nav a:hover{color:var(--ink)}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font:500 12.5px/1 var(--f-mono);color:var(--muted);background:var(--surface)}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
-@media (max-width:720px){.nav a.hide-s{display:none}}
+@media (max-width:720px){.nav .hide-s{display:none}.nav{gap:14px}}
 
 /* Hero */
 .hero{padding-block:44px 28px;display:grid;gap:22px}
@@ -187,7 +187,7 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
       <a class="hide-s" href="#proof">Privacy</a>
       <a class="hide-s" href="#product">Product</a>
       <a href="#pricing">Pricing</a>
-      <span class="pill"><span class="dot"></span>0 network calls</span>
+      <span class="pill hide-s"><span class="dot"></span>0 network calls</span>
       <a class="btn" href="/sign-in" style="padding:8px 13px;font-size:14px">Sign in</a>
     </nav>
   </header>
