@@ -1,0 +1,98 @@
+"use client";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { scanText, overallScore, levelOf, PROVIDERS, type Finding } from "@/lib/core/detect";
+import { HOSTS } from "@/lib/core/playbook";
+import { api, ApiError, ErrorNote, RiskPill, sha256Hex, useToast } from "@/components/ui";
+
+const MAX = 2 * 1024 * 1024;
+
+export default function Scan() {
+  const toast = useToast();
+  const [text, setText] = useState("");
+  const [host, setHost] = useState("vercel");
+  const [ref, setRef] = useState("");
+  const [clear, setClear] = useState(true);
+  const [found, setFound] = useState<Finding[] | null>(null);
+  const [pick, setPick] = useState<Set<string>>(new Set());
+  const [err, setErr] = useState<ApiError | string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function run(inputs: { text: string; source: string }[]) {
+    const all = new Map<string, Finding>();
+    for (const i of inputs) for (const f of await scanText(i.text, i.source, sha256Hex)) {
+      const g = all.get(f.fingerprint);
+      if (g) { g.locations.push(...f.locations); g.public ||= f.public; g.hardcoded ||= f.hardcoded; } else all.set(f.fingerprint, f);
+    }
+    const list = [...all.values()];
+    setFound(list); setPick(new Set(list.map((f) => f.fingerprint))); setErr(null);
+    if (clear) setText("");
+    toast(`Scanned in your browser. ${list.length} secret${list.length === 1 ? "" : "s"} found.`);
+  }
+  async function files(list: FileList | null) {
+    if (!list) return;
+    const inputs = [];
+    for (const f of Array.from(list)) { if (f.size > MAX) { toast(`${f.name} is over 2 MB and was skipped.`); continue; } inputs.push({ text: await f.text(), source: f.name }); }
+    if (inputs.length) await run(inputs);
+  }
+  async function add() {
+    if (!found) return;
+    setBusy(true); setErr(null);
+    // Only metadata leaves the browser: provider, fingerprint, format prefix, last 4, variable name, where it lives.
+    const keys = found.filter((f) => pick.has(f.fingerprint)).flatMap((f) => {
+      const locs = f.locations.length ? f.locations : [{ variable: null, public: f.public, hardcoded: f.hardcoded, source: "pasted", line: 0 }];
+      return locs.map((l) => ({ provider: f.provider, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, host, ref: ref || (l.source !== "pasted" ? l.source : "default"), varName: l.variable, label: l.variable ?? undefined, exposure: l.public ? "public" : l.hardcoded ? "hardcoded" : null }));
+    });
+    try {
+      const r = await api<{ added: number; updated: number }>("/api/keys", { body: { keys } });
+      toast(`${r.added} added, ${r.updated} already tracked.`); setFound(null);
+    } catch (e) { setErr(e as ApiError); } finally { setBusy(false); }
+  }
+
+  const score = found ? overallScore(found) : 0;
+  return (
+    <>
+      <div className="head"><div><h1>Scan</h1><p>Runs entirely in this tab. The raw values never leave it; only fingerprints are added to your inventory.</p></div></div>
+      <section className="panel" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); files(e.dataTransfer.files); }}>
+        <div className="panel-h">
+          <span className="label">Paste or drop files (2 MB each)</span>
+          <div className="row-btns"><button className="small" onClick={() => fileRef.current?.click()}>Open files</button><input ref={fileRef} type="file" multiple hidden onChange={(e) => { files(e.target.files); e.target.value = ""; }} /></div>
+        </div>
+        <label htmlFor="scan-src" className="label" style={{ position: "absolute", left: -9999 }}>Text to scan</label>
+        <textarea id="scan-src" className="code" spellCheck={false} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} placeholder="OPENAI_API_KEY=sk-proj-…" />
+        <div className="pad" style={{ display: "grid", gap: 12, borderTop: "1px solid var(--line)" }}>
+          <div className="fields">
+            <label className="field"><span>Where these live</span><select value={host} onChange={(e) => setHost(e.target.value)}>{Object.entries(HOSTS).map(([id, h]) => <option key={id} value={id}>{h.label}</option>)}</select></label>
+            <label className="field"><span>Project and environment</span><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="eclipse-web · production" maxLength={200} /></label>
+          </div>
+          <div className="row-btns" style={{ justifyContent: "space-between" }}>
+            <label className="check"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} />Clear the box after scanning</label>
+            <button className="primary" disabled={!text.trim()} onClick={() => run([{ text, source: "pasted" }])}>Scan locally</button>
+          </div>
+        </div>
+      </section>
+      <ErrorNote error={err} />
+      {found && (
+        <section className="panel">
+          <div className="panel-h">
+            <div className="row-btns"><h2>{found.length} found</h2><RiskPill level={levelOf(score)} score={score} /><span className="label">baseline</span></div>
+            <div className="row-btns"><Link className="btn small" href="/app/keys">View inventory</Link><button className="primary small" disabled={!pick.size || busy} onClick={add}>{busy ? "Adding…" : `Add ${pick.size} to inventory`}</button></div>
+          </div>
+          <div className="list">
+            {found.length ? found.map((f) => (
+              <label key={f.fingerprint} className="item" style={{ gridTemplateColumns: "22px minmax(0,1fr) auto", cursor: "pointer" }}>
+                <input type="checkbox" style={{ width: 18, height: 18 }} checked={pick.has(f.fingerprint)} onChange={(e) => { const p = new Set(pick); if (e.target.checked) p.add(f.fingerprint); else p.delete(f.fingerprint); setPick(p); }} />
+                <div style={{ minWidth: 0 }}>
+                  <div className="iname">{f.locations[0]?.variable ?? PROVIDERS[f.provider]}</div>
+                  <div className="imeta"><span>{PROVIDERS[f.provider]}{f.isAI ? "" : " · other secret"}</span><span className="mono">{(f.prefix ?? "") + "…" + f.last4}</span><span>{f.locations.map((l) => `${l.source}:${l.line}`).join(", ")}</span></div>
+                </div>
+                <div className="row-btns">{f.public && <span className="pill crit">in browser</span>}{f.hardcoded && <span className="pill warn">hardcoded</span>}{!f.public && !f.hardcoded && <span className="pill ok">server-side</span>}</div>
+              </label>
+            )) : <div className="empty">No keys found. Placeholders like your_api_key are ignored.</div>}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

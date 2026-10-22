@@ -1,14 +1,15 @@
 # Owner to-do (what FVU answers with)
 
-1. Create an empty GitHub repo `imykee85/keyshift` (github.com/new, no README). Make it **Public** at launch (the open source is the trust signal). Then tell Claude, who pushes everything.
-2. Cloudflare account (free) → Workers & Pages → Create → Pages → connect the GitHub repo. Build command: none. Output directory: `public`.
-3. In that Pages project: Settings → Bindings → add KV namespace named `WAITLIST` (create one called keyshift-waitlist).
-4. Custom domains → add `usekeyshift.com` and `www.usekeyshift.com`; copy the DNS records it shows into GoDaddy (or move the domain's nameservers to Cloudflare, simplest).
-5. Email: make `privacy@`, `security@` and `hello@usekeyshift.com` reach you (Cloudflare Email Routing is free).
-6. Open https://usekeyshift.com on your phone and laptop, scan the sample, join the waitlist once to test.
-7. Dogfood: scan Eclipse's own `.env` values from Vercel, screenshot the card.
-8. Post the launch (texts in `docs/launch-posts.md`) from your own X, Hacker News, Reddit and Indie Hackers accounts; reply to comments the first day.
-9. Read the waitlist emails and offer the first ten a 30-minute call.
-10. For the app (Phase 1+): create Supabase and Stripe accounts when you want the app built.
-
-Name checks done 2026-10-22: no USPTO marks; keyshift.com/.ai etc. are unrelated businesses (business growth, social good), keyshift.io is parked at Namecheap.
+1. Create accounts (free tiers are fine): Vercel, Clerk, Supabase (or Neon) for Postgres, Resend. Whop you already have.
+2. Vercel: Add New → Project → import `imykee85/keyshift`. Framework Next.js, defaults. Before the first deploy, add every setting in `docs/ops.md` (Claude walks you through each).
+3. Supabase: new project → Connect → copy the pooled string to `DATABASE_URL` and the direct string to `DIRECT_URL`.
+4. Clerk: new application "Keyshift" (email + Google), turn on Organizations (membership optional), copy the two keys. Later: production instance on usekeyshift.com and its DNS records in GoDaddy.
+5. Whop: product "Keyshift", plan Startup $99/month; webhook to https://usekeyshift.com/api/webhooks/whop with payment.succeeded, membership.activated, membership.updated; copy API key, webhook secret, plan id, company id.
+6. Resend: add domain usekeyshift.com, add its DNS records in GoDaddy, make an API key.
+7. Vercel → Domains: add usekeyshift.com and www; copy the records into GoDaddy.
+8. Email: make privacy@, security@ and hello@usekeyshift.com reach you (Cloudflare Email Routing or Google Workspace).
+9. Live test on phone and laptop: sign up, scan, add keys, rotate one, upgrade with a real card, cancel, check /api/health.
+10. Run the spend runner once with `--dry-run` with your own OpenAI/Anthropic admin keys and compare with the providers' billing pages.
+11. Make the GitHub repo Public on launch day (Settings → General → Danger Zone).
+12. Scan Eclipse's keys and screenshot the card; post the launch posts from your own accounts; answer comments on day one.
+13. Offer the first ten paying teams a 30-minute call.

@@ -2,12 +2,32 @@
   "name": "keyshift",
   "private": true,
   "type": "module",
-  "description": "AI key exposure scanner. Runs entirely in your browser.",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "dev": "next dev",
+    "build": "prisma generate && node scripts/db-push.mjs && next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.mjs tests/*.test.ts",
     "test:e2e": "node tests/e2e.mjs",
-    "og": "node scripts/make-og.mjs"
+    "og": "node scripts/make-og.mjs",
+    "postinstall": "prisma generate"
   },
-  "devDependencies": { "playwright-core": "1.56.1" },
+  "dependencies": {
+    "@clerk/nextjs": "6.39.7",
+    "@prisma/client": "5.22.0",
+    "@whop/sdk": "2.1.0",
+    "next": "16.4.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "playwright-core": "1.56.1",
+    "prisma": "5.22.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.5.0"
+  },
   "license": "MIT"
 }

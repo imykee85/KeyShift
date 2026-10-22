@@ -183,14 +183,15 @@ input[type=email]{font:16px var(--f-body);padding:13px 14px;border:1px solid var
 <li><b>Nothing is saved.</b> No cookies, no local storage, no analytics or tracking scripts on the scanner page.</li>
 <li><b>Raw values are discarded</b> as soon as they are fingerprinted (SHA-256). The box clears itself after a scan unless you untick that option.</li>
 <li>The share card contains only your score, level, counts and provider names. Never fingerprints or characters of a key.</li></ul>
-<h2>The waitlist</h2>
-<ul><li>We store your email address and the date you joined. Nothing else: not your IP address, not your browser.</li>
-<li>We use it only to tell you when the app opens. We never sell or share it.</li>
-<li>To be removed, email us from that address and we delete it.</li></ul>
-<h2>The app (coming)</h2>
-<ul><li>Stores only: provider, a one-way SHA-256 fingerprint, the format prefix, the last 4 characters, the variable name, where the key lives, rotation dates and daily dollar amounts.</li>
-<li>Never stores a key value, and never stores provider admin keys. Spend is pulled by a job that runs in <b>your</b> infrastructure and sends us only daily totals.</li></ul>
+<h2>Your account and the app</h2>
+<ul><li><b>Account:</b> your name and email, held by our sign-in provider (Clerk).</li>
+<li><b>Per key we store only:</b> provider, a one-way SHA-256 fingerprint, the format prefix (like <span class="mono">sk-proj</span>), the last 4 characters, the variable name, where it lives (host and project), owner name, rotation dates and policy, playbook progress, and daily dollar amounts you add or your runner sends.</li>
+<li><b>Never stored:</b> any key value, and any provider admin key. The in-app scanner hashes in your browser exactly like the public one; our server also refuses any submitted field that looks like a live secret.</li>
+<li><b>Slack:</b> the incoming webhook address you paste is encrypted at rest and used only to send your alerts.</li>
+<li><b>Payments:</b> handled by Whop. We never see card numbers; we keep only the plan and membership reference.</li>
+<li><b>Email alerts:</b> sent through Resend to the address you set.</li>
+<li><b>Deleting:</b> removing a key deletes its record, locations, spend and log. To delete your workspace and account, email us.</li></ul>
 <h2>Hosting</h2>
-<p>The site is served as static files. Our host may keep standard request logs (time, page, IP address) for security for a short period; scan contents never reach them because the scanner sends nothing.</p>
+<p>The site is served as static files. Our host (Vercel) and database host may keep standard request logs (time, page, IP address) for security for a short period; scan contents never reach them because the scanner sends nothing.</p>
 <h2>Contact</h2><p>Questions or deletion requests: <span class="mono">privacy@usekeyshift.com</span></p></main>
 <footer><span>Keyshift never stores a usable key.</span><span class="mono">usekeyshift.com</span></footer></div></body></html>

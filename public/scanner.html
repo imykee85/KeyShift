@@ -188,6 +188,7 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
       <a class="hide-s" href="#product">Product</a>
       <a href="#pricing">Pricing</a>
       <span class="pill"><span class="dot"></span>0 network calls</span>
+      <a class="btn" href="/sign-in" style="padding:8px 13px;font-size:14px">Sign in</a>
     </nav>
   </header>
 
@@ -256,7 +257,7 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
         <div class="btns">
           <button type="button" id="dlBtn">Download image</button>
           <button type="button" id="copyBtn">Copy text</button>
-          <a class="btn primary" id="cta" href="/join">Track these keys and get rotation reminders</a>
+          <a class="btn primary" id="cta" href="/sign-up">Track these keys and get rotation reminders</a>
         </div>
       </div>
     </div>
@@ -323,7 +324,7 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
           <tr><td>Code leak scanners</td><td class="y">Yes</td><td class="n">Partly</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
           <tr><td>Secret managers</td><td class="n">No</td><td class="n">No</td><td class="n">Some</td><td class="n">No</td><td class="n">Yes</td></tr>
           <tr><td>Cloud key services</td><td class="n">No</td><td class="n">No</td><td class="n">Own keys only</td><td class="n">No</td><td class="n">Yes</td></tr>
-          <tr class="us"><td>Keyshift</td><td class="y">19 AI providers</td><td class="y">Yes</td><td class="n">Coming</td><td class="n">Coming</td><td class="y">Never</td></tr>
+          <tr class="us"><td>Keyshift</td><td class="y">19 AI providers</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Never</td></tr>
         </tbody>
       </table>
     </div>
@@ -332,7 +333,7 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
 
 <section class="band" id="product">
   <div class="wrap">
-    <span class="label">Coming next · preview with sample data</span>
+    <span class="label">The app · preview with sample data</span>
     <h2 style="margin-top:12px">An inventory of fingerprints, not a vault of secrets.</h2>
     <p class="sub">Connect your hosts and repos. Keyshift reads variable names, never values, and builds one list of every key: where it lives, who owns it, when it was last rotated and what it spends. Spend and auto-rotation run in your own infrastructure, so your admin keys stay with you.</p>
     <div class="preview">
@@ -373,19 +374,19 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
     <span class="label">Pricing</span>
     <h2 style="margin-top:12px">Cheaper than one leaked key.</h2>
     <div class="prices">
-      <div class="card price"><span class="label">Free</span><div class="amt">$0</div><ul><li>This scanner, unlimited, available now</li><li>Track up to 5 keys (coming)</li><li>Rotation reminders by email (coming)</li></ul><a class="btn" href="#top">Scan now</a></div>
-      <div class="card price feat"><span class="label">Startup · coming soon</span><div class="amt">$99<small> /month</small></div><ul><li>Unlimited keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode and playbooks</li><li>Vercel and Railway connectors</li></ul><a class="btn primary" id="cta2" href="/join">Join the waitlist</a></div>
-      <div class="card price"><span class="label">Growth · later</span><div class="amt">$299<small> /month</small></div><ul><li>Customer-side auto-rotation</li><li>GitHub App and history scan</li><li>Per-environment policies, SSO, audit log</li></ul><a class="btn" href="#top">Coming next</a></div>
+      <div class="card price"><span class="label">Free</span><div class="amt">$0</div><ul><li>This scanner, unlimited</li><li>Track up to 5 keys</li><li>Rotation reminders by email</li></ul><a class="btn" href="/sign-up">Start free</a></div>
+      <div class="card price feat"><span class="label">Startup</span><div class="amt">$99<small> /month</small></div><ul><li>Unlimited keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode and playbooks</li><li>Vercel and Railway connectors</li></ul><a class="btn primary" id="cta2" href="/sign-up">Start with Startup</a></div>
+      <div class="card price"><span class="label">Growth · later</span><div class="amt">$299<small> /month</small></div><ul><li>Customer-side auto-rotation</li><li>Host connectors and GitHub App</li><li>Per-environment policies, SSO, audit log</li></ul><span class="btn" aria-disabled="true">In build</span></div>
     </div>
   </div>
 </section>
 
-<div class="wrap"><footer><span>Keyshift never stores a usable key. · <a href="/privacy">Privacy</a> · <a href="https://github.com/imykee85/keyshift" rel="noopener">Source</a></span><span class="mono">built for teams shipping on Vercel, Railway, Render, Fly.io, Netlify and Supabase</span></footer></div>
+<div class="wrap"><footer><span>Keyshift never stores a usable key. · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://github.com/imykee85/keyshift" rel="noopener">Source</a></span><span class="mono">built for teams shipping on Vercel, Railway, Render, Fly.io, Netlify and Supabase</span></footer></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 /* ===== CONFIG ===== */
-const CONFIG = { name: "Keyshift", domain: "usekeyshift.com", signupUrl: "/join" };
+const CONFIG = { name: "Keyshift", domain: "usekeyshift.com", signupUrl: "/sign-up" };
 
 /* ===== LOGIC-START (pure; unit-tested) ===== */
 const DETECTORS = [

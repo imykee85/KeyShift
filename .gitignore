@@ -1,4 +1,7 @@
 node_modules/
+.next/
 .env
 .env.*
-.wrangler/
+.vercel
+next-env.d.ts
+*.tsbuildinfo

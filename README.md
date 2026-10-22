@@ -21,22 +21,21 @@ The whole scanner is one file: [`public/index.html`](public/index.html).
 - Placeholders (`your_api_key`, `sk-xxxxxx`, `<key>`, `...`) are ignored.
 - **Score is exposure, not inventory.** A clean server-side `.env` with twelve keys scores 0. Public prefix +40, hardcoded +30, both 50; overall = worst key + a quarter of the rest. Healthy < 30 ≤ Elevated < 60 ≤ Critical.
 
+## The app
+
+Free: the scanner, up to 5 tracked keys, rotation reminders. Startup ($99/month): unlimited keys, spend tracking with spike alerts in Slack, incident mode, a Monday digest and a spend runner that runs in your own CI.
+
+The app stores only fingerprints, prefixes, last 4 characters, variable names and locations. The server also refuses any field that looks like a live key.
+
 ## Run it
 
 ```
 npm install
-npm test                       # scanner and waitlist unit tests
-CHROMIUM=/path/to/chrome npm run test:e2e
+npm test                                  # add TEST_DATABASE_URL for the database tests
+npx next dev                              # needs DATABASE_URL; set KEYSHIFT_DEV_USER=user_dev to skip sign-in locally
+CHROMIUM=/path/to/chrome npm run test:e2e # scanner privacy test
 ```
 
-Open `public/index.html` in any browser. No build step.
-
-## Deploy (Cloudflare Pages)
-
-Build command: none. Output directory: `public`. The `functions/` folder becomes the waitlist endpoint `/api/waitlist`; bind a KV namespace named `WAITLIST`. It stores only email and join date.
-
-## Roadmap
-
-The scanner is live. The app (inventory by fingerprint, rotation schedules and playbooks, spend-spike alerts, incident mode) is in build. Keyshift will never store a usable key: spend and auto-rotation run in your own infrastructure. See [`docs/master-brief.md`](docs/master-brief.md).
+Production setup: [`docs/ops.md`](docs/ops.md).
 
 MIT licensed.
