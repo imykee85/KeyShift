@@ -105,7 +105,7 @@ test("Monday digest goes out once a week", { skip }, async () => {
     const monday = new Date("2026-10-26T13:00:00Z");
     await alerts.runOrg("paid1", monday);
     await alerts.runOrg("paid1", new Date("2026-10-26T14:00:00Z"));
-    assert.equal(got.filter((t) => t.startsWith("*Keyshift weekly")).length, 1);
+    assert.equal(got.filter((t) => t.startsWith("*KeyShift weekly")).length, 1);
   } finally { globalThis.fetch = realFetch; }
 });
 

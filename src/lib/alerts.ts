@@ -35,8 +35,8 @@ export async function runOrg(orgId: string, now = new Date()) {
       const created = await db.alert.createMany({ data: [{ orgId, keyId: k.id, kind: f.kind, severity: f.severity, dedupe: f.dedupe, payload: { text: f.text } }], skipDuplicates: true });
       if (!created.count) continue;
       let ok = false;
-      if (slack) ok = await sendSlack(slack, f.text + `\n<${appUrl()}/app/keys/${k.id}|Open in Keyshift>`);
-      if (!ok && org.alertEmail) ok = await sendEmail(org.alertEmail, `Keyshift: ${f.text.replace(/^\W+/, "").slice(0, 80)}`, `${f.text}\n\n${appUrl()}/app/keys/${k.id}`);
+      if (slack) ok = await sendSlack(slack, f.text + `\n<${appUrl()}/app/keys/${k.id}|Open in KeyShift>`);
+      if (!ok && org.alertEmail) ok = await sendEmail(org.alertEmail, `KeyShift: ${f.text.replace(/^\W+/, "").slice(0, 80)}`, `${f.text}\n\n${appUrl()}/app/keys/${k.id}`);
       if (ok) { await db.alert.update({ where: { orgId_dedupe: { orgId, dedupe: f.dedupe } }, data: { sentAt: new Date() } }); sent.push(f.kind); }
     }
   }
@@ -50,7 +50,7 @@ export async function runOrg(orgId: string, now = new Date()) {
     const open = await db.incident.findMany({ where: { orgId, status: "open" }, include: { keys: { select: { state: true } } } });
     for (const i of open) { const t = i.keys.filter((k) => k.state !== "not_affected"); items.unshift({ severity: "critical", label: `Incident: ${i.sourceName}`, last4: "", text: `${t.filter((k) => k.state !== "to_rotate").length}/${t.length} keys rotated.` }); }
     const text = digestText({ date: now, toRotate: keys.filter((k) => k.risk.dueInDays === null || k.risk.dueInDays <= 0).length, spikes: keys.filter((k) => k.activeSpike).length, exposed: keys.filter((k) => k.public || k.hardcoded).length, items, appUrl: appUrl() });
-    const ok = (slack && (await sendSlack(slack, text))) || (org.alertEmail && (await sendEmail(org.alertEmail, "Keyshift weekly", text.replace(/\*/g, "").replace(/<([^|]+)\|[^>]+>/g, "$1"))));
+    const ok = (slack && (await sendSlack(slack, text))) || (org.alertEmail && (await sendEmail(org.alertEmail, "KeyShift weekly", text.replace(/\*/g, "").replace(/<([^|]+)\|[^>]+>/g, "$1"))));
     if (ok) { await db.org.update({ where: { id: orgId }, data: { lastDigestAt: now } }); sent.push("digest"); }
   }
   return sent;

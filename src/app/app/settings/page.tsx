@@ -76,14 +76,14 @@ function SettingsInner() {
       <section className="panel" id="runner">
         <div className="panel-h"><h2>Spend runner</h2><span className="label">Startup plan</span></div>
         <div className="pad" style={{ display: "grid", gap: 12 }}>
-          <p className="muted">A small job in <b>your</b> GitHub Actions reads yesterday's cost from OpenAI and Anthropic with your own admin key and sends Keyshift only the dollar amounts. Your admin key never reaches us.</p>
+          <p className="muted">A small job in <b>your</b> GitHub Actions reads yesterday's cost from OpenAI and Anthropic with your own admin key and sends KeyShift only the dollar amounts. Your admin key never reaches us.</p>
           {token ? (
             <><div className="notice info"><span>Copy this ingest token now. It won't be shown again.</span><button className="small" onClick={async () => toast((await copyText(token)) ? "Copied." : "Select and copy it.")}>Copy</button></div><div className="code-block">{token}</div></>
           ) : <div><button disabled={!admin} onClick={() => run("/api/settings/token")}>{data.ingestTokenSet ? "Make a new token (the old one stops working)" : "Make an ingest token"}</button></div>}
           <ol className="muted" style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6, fontSize: 14 }}>
             <li>In your repo: Settings → Secrets and variables → Actions. Add <span className="mono">KEYSHIFT_TOKEN</span> (the token above) and <span className="mono">OPENAI_ADMIN_KEY</span> and/or <span className="mono">ANTHROPIC_ADMIN_KEY</span>.</li>
             <li>Add the file <span className="mono">.github/workflows/keyshift-spend.yml</span> below.</li>
-            <li>Each AI key's daily cost is matched by the label you gave it in Keyshift (set <span className="mono">KEYSHIFT_KEY_OPENAI</span> / <span className="mono">KEYSHIFT_KEY_ANTHROPIC</span> to that label).</li>
+            <li>Each AI key's daily cost is matched by the label you gave it in KeyShift (set <span className="mono">KEYSHIFT_KEY_OPENAI</span> / <span className="mono">KEYSHIFT_KEY_ANTHROPIC</span> to that label).</li>
           </ol>
           <div className="code-block">{`name: keyshift-spend
 on:

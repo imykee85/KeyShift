@@ -76,6 +76,6 @@ test("incident status and digest text", () => {
   const t = incidentStatus({ host: "Vercel", done: 3, total: 5, remaining: ["OPENAI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"], date: day("2026-10-22") });
   assert.equal(t, "Incident update (Oct 22): Vercel reported unauthorised access to stored environment variables. We're rotating every secret held there. Progress: 3/5 rotated. Remaining: OPENAI_API_KEY, SUPABASE_SERVICE_ROLE_KEY.");
   const d = digestText({ date: day("2026-10-26"), toRotate: 3, spikes: 1, exposed: 2, items: [{ severity: "critical", label: "OPENAI_API_KEY", last4: "f3Qa", text: "$287 in one day vs $38 normal. Check usage, then rotate." }], appUrl: "https://x" });
-  assert.match(d, /Keyshift weekly · Oct 26\*\n3 to rotate · 1 spend spike · 2 exposed/);
+  assert.match(d, /KeyShift weekly · Oct 26\*\n3 to rotate · 1 spend spike · 2 exposed/);
   assert.match(d, /🔴 OPENAI_API_KEY \(…f3Qa\): \$287 in one day/);
 });

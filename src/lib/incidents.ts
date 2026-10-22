@@ -73,7 +73,7 @@ export async function declareIncident(orgId: string, actor: string, x: DeclareIn
     return inc;
   });
   const affected = ordered.filter((r) => r.evidence !== "not_affected" && r.evidence !== "rotated_before").length;
-  await notifyOrg(orgId, `🟠 Incident declared: ${name} (${SOURCE_KINDS.find((k) => k.id === kind)!.label.toLowerCase()}, ${verification === "vendor_confirmed" ? "vendor-confirmed" : "unverified report"}). ${affected} key${affected === 1 ? "" : "s"} in the blast radius.\n<${appUrl()}/app/incident/${incident.id}|Open the checklist>`, `Keyshift: incident declared (${name})`);
+  await notifyOrg(orgId, `🟠 Incident declared: ${name} (${SOURCE_KINDS.find((k) => k.id === kind)!.label.toLowerCase()}, ${verification === "vendor_confirmed" ? "vendor-confirmed" : "unverified report"}). ${affected} key${affected === 1 ? "" : "s"} in the blast radius.\n<${appUrl()}/app/incident/${incident.id}|Open the checklist>`, `KeyShift: incident declared (${name})`);
   return { id: incident.id };
 }
 
@@ -147,7 +147,7 @@ export async function updateIncident(orgId: string, id: string, actor: string, x
       await tx.incident.update({ where: { id }, data: { status: "closed", closedAt: new Date() } });
       await audit(orgId, actor, "incident_closed", { incident: id, source: `${i.sourceKind}:${i.sourceName}`, rotated: rows.filter((r) => r.state === "rotated").length, accepted: rows.filter((r) => r.state === "accepted_risk").length }, tx);
     });
-    await notifyOrg(orgId, `✅ Incident closed: ${i.sourceName}. ${rows.filter((r) => r.state === "rotated").length} rotated, ${rows.filter((r) => r.state === "accepted_risk").length} accepted as a risk.`, `Keyshift: incident closed (${i.sourceName})`);
+    await notifyOrg(orgId, `✅ Incident closed: ${i.sourceName}. ${rows.filter((r) => r.state === "rotated").length} rotated, ${rows.filter((r) => r.state === "accepted_risk").length} accepted as a risk.`, `KeyShift: incident closed (${i.sourceName})`);
   }
 }
 
@@ -161,5 +161,5 @@ export async function openFromLeakMatch(orgId: string, actor: string, keyIds: st
     await db.incidentKey.createMany({ data: keys.map((k, i) => ({ incidentId: existing.id, keyId: k.id, evidence: "exposed", priority: max + i + 1, fingerprintAtOpen: k.fingerprint })), skipDuplicates: true });
     return existing.id;
   }
-  return (await declareIncident(orgId, actor, { kind: "vendor", name: "Known-leak list match", keyIds, notes: "Opened automatically: these keys' fingerprints are in Keyshift's list of publicly exposed keys." })).id;
+  return (await declareIncident(orgId, actor, { kind: "vendor", name: "Known-leak list match", keyIds, notes: "Opened automatically: these keys' fingerprints are in KeyShift's list of publicly exposed keys." })).id;
 }

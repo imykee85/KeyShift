@@ -1,8 +1,8 @@
-# Keyshift
+# KeyShift
 
 **Know every AI key you run before someone else does.** → [usekeyshift.com](https://usekeyshift.com)
 
-Paste a `.env`, a config file or code. Keyshift finds keys for 19 AI providers (OpenAI, Anthropic, Gemini, OpenRouter, Groq, fal, xAI, Replicate, Hugging Face, Perplexity, Together, Fireworks, ElevenLabs, DeepSeek, Mistral, Cohere, Higgsfield, Runway, Stability) plus Stripe, AWS, GitHub, Supabase service-role and database credentials. It shows which keys reach the browser, which are hardcoded, and scores the exposure.
+Paste a `.env`, a config file or code. KeyShift finds keys for 19 AI providers (OpenAI, Anthropic, Gemini, OpenRouter, Groq, fal, xAI, Replicate, Hugging Face, Perplexity, Together, Fireworks, ElevenLabs, DeepSeek, Mistral, Cohere, Higgsfield, Runway, Stability) plus Stripe, AWS, GitHub, Supabase service-role and database credentials. It shows which keys reach the browser, which are hardcoded, and scores the exposure.
 
 ## Verify the privacy claim yourself
 
