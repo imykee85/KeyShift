@@ -1,0 +1,13 @@
+{
+  "name": "keyshift",
+  "private": true,
+  "type": "module",
+  "description": "AI key exposure scanner. Runs entirely in your browser.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "og": "node scripts/make-og.mjs"
+  },
+  "devDependencies": { "playwright-core": "1.56.1" },
+  "license": "MIT"
+}
