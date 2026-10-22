@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
-<title>Keyshift privacy</title><meta name="description" content="What Keyshift stores and never stores."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%272%27 width=%2728%27 height=%2728%27 rx=%278%27 fill=%27%2311151C%27/%3E%3Ccircle cx=%2712%27 cy=%2716%27 r=%274.5%27 fill=%27none%27 stroke=%27%23E2AE62%27 stroke-width=%272.4%27/%3E%3Cpath d=%27M16.5 16h9M22 16v4M25.5 16v3%27 stroke=%27%23E2AE62%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<title>KeyShift privacy</title><meta name="description" content="What KeyShift stores and never stores."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%272%27 y=%272%27 width=%2728%27 height=%2728%27 rx=%278%27 fill=%27%2311151C%27/%3E%3Ccircle cx=%2712%27 cy=%2716%27 r=%274.5%27 fill=%27none%27 stroke=%27%23E2AE62%27 stroke-width=%272.4%27/%3E%3Cpath d=%27M16.5 16h9M22 16v4M25.5 16v3%27 stroke=%27%23E2AE62%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <style>
 /* Layout: an instrument panel. One live scanner up top, the read-out beside it, then the case for the product in plain bands. */
 :root{
@@ -175,17 +175,17 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
 form.join{display:grid;gap:12px;margin-top:24px;max-width:460px}
 input[type=email]{font:16px var(--f-body);padding:13px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
 .hp{position:absolute;left:-9999px}</style></head>
-<body><div class="wrap"><header><a class="brand" href="/" aria-label="Keyshift home">Keyshift</a><nav class="nav"><a href="/">Scanner</a><a href="/privacy">Privacy</a></nav></header>
+<body><div class="wrap"><header><a class="brand" href="/" aria-label="KeyShift home">KeyShift</a><nav class="nav"><a href="/">Scanner</a><a href="/privacy">Privacy</a></nav></header>
 <main class="doc"><span class="label">Privacy</span><h1>What we store, and what we never store.</h1>
-<p>Last updated 22 October 2026. Keyshift is built on one rule: we never hold a usable secret.</p>
+<p>Last updated 22 October 2026. KeyShift is built on one rule: we never hold a usable secret.</p>
 <h2>The free scanner</h2>
 <ul><li><b>Runs only in your browser.</b> The page's security policy (<span class="mono">connect-src 'none'</span>) stops it from making any network request, so what you paste cannot leave the tab.</li>
 <li><b>Nothing you scan is saved.</b> No cookies, no analytics or tracking scripts on the scanner page. The only thing it keeps in your browser is your light or dark choice (the word "light" or "dark"), if you press the sun/moon button.</li>
-<li><b>Raw values are discarded</b> as soon as they are fingerprinted (SHA-256). The box clears itself after a scan unless you untick that option.</li>
+<li><b>Raw values are discarded</b> as soon as they are fingerprinted. The box clears itself after a scan unless you untick that option.</li>
 <li>The share card contains only your score, level, counts and provider names. Never fingerprints or characters of a key.</li></ul>
 <h2>Your account and the app</h2>
 <ul><li><b>Account:</b> your name and email, held by our sign-in provider (Clerk).</li>
-<li><b>Per key we store only:</b> provider, a one-way SHA-256 fingerprint, the format prefix (like <span class="mono">sk-proj</span>), the last 4 characters, the variable name, where it lives (host and project), owner name, rotation dates and policy, playbook progress, and daily dollar amounts you add or your runner sends.</li>
+<li><b>Per key we store only:</b> provider, a one-way fingerprint, the format prefix (like <span class="mono">sk-proj</span>), the last 4 characters, the variable name, where it lives (host and project), owner name, rotation dates and policy, playbook progress, and daily dollar amounts you add or your runner sends.</li>
 <li><b>Never stored:</b> any key value, and any provider admin key. The in-app scanner hashes in your browser exactly like the public one; our server also refuses any submitted field that looks like a live secret.</li>
 <li><b>Slack:</b> the incoming webhook address you paste is encrypted at rest and used only to send your alerts.</li>
 <li><b>Payments:</b> handled by Whop. We never see card numbers; we keep only the plan and membership reference.</li>
@@ -194,4 +194,4 @@ input[type=email]{font:16px var(--f-body);padding:13px 14px;border:1px solid var
 <h2>Hosting</h2>
 <p>The site is served as static files. Our host (Vercel) and database host may keep standard request logs (time, page, IP address) for security for a short period; scan contents never reach them because the scanner sends nothing.</p>
 <h2>Contact</h2><p>Questions or deletion requests: <span class="mono">privacy@usekeyshift.com</span></p></main>
-<footer><span>Keyshift never stores a usable key.</span><span class="mono">usekeyshift.com</span></footer></div></body></html>
+<footer><span>KeyShift never stores a usable key.</span><span class="mono">usekeyshift.com</span></footer></div></body></html>

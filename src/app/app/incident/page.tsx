@@ -74,7 +74,7 @@ function Declare() {
             </div>
           )}
           <div><button className="primary" disabled={!name.trim() || busy || me?.plan === "free"} onClick={() => declare()}>Declare and show what to rotate</button></div>
-          <p className="muted" style={{ fontSize: 13 }}>Keyshift shows what was <b>exposed</b>, not what was stolen. Facts about the incident come only from what you type and the vendor's statement.</p>
+          <p className="muted" style={{ fontSize: 13 }}>KeyShift shows what was <b>exposed</b>, not what was stolen. Facts about the incident come only from what you type and the vendor's statement.</p>
         </div>
       </section>
     </>

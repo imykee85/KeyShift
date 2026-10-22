@@ -4,7 +4,7 @@ import { open } from "./secret-box";
 import { sendEmail, sendSlack } from "./notify";
 
 /** Instant message to the workspace: Slack on the Startup plan, else the alert email. Never throws. */
-export async function notifyOrg(orgId: string, text: string, subject = "Keyshift"): Promise<boolean> {
+export async function notifyOrg(orgId: string, text: string, subject = "KeyShift"): Promise<boolean> {
   try {
     const org = await db.org.findUnique({ where: { id: orgId } });
     if (!org) return false;

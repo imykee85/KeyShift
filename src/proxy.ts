@@ -2,7 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 // Public: the scanner and legal pages, sign-in, and the endpoints that authenticate themselves (Whop signature, ingest token, CRON_SECRET).
-const isPublic = createRouteMatcher(["/", "/privacy", "/terms", "/sign-in(.*)", "/sign-up(.*)", "/api/webhooks/whop", "/api/ingest/spend", "/api/ingest/keys", "/api/cron/daily", "/api/leak/(.*)", "/api/metrics/scan"]);
+const isPublic = createRouteMatcher(["/", "/privacy", "/terms", "/sign-in(.*)", "/sign-up(.*)", "/api/webhooks/whop", "/api/ingest/spend", "/api/ingest/keys", "/api/cron/daily", "/api/leak/(.*)", "/api/metrics/scan", "/api/health"]);
 const enabled = !!(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
 
 export default enabled

@@ -19,7 +19,7 @@ export function cleanText(v: unknown, max: number, field: string, required = fal
   if (typeof v !== "string") throw new HttpError(400, `${field} must be text.`);
   const s = v.trim();
   if (s.length > max) throw new HttpError(400, `${field} is too long.`);
-  if (containsSecret(s)) throw new HttpError(400, `${field} looks like a real secret. Keyshift never accepts key values.`, "SECRET_REFUSED");
+  if (containsSecret(s)) throw new HttpError(400, `${field} looks like a real secret. KeyShift never accepts key values.`, "SECRET_REFUSED");
   return s;
 }
 
