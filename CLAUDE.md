@@ -4,6 +4,7 @@ Read `docs/master-brief.md`, then `docs/addendum-a-incidents.md` (wins over the 
 
 ## Owner rules (Mike)
 - **FVU** ("full vision update"/progress): answer ONLY with the list of things the OWNER still has to do. Everything that does not need him must already be done before answering. Keep `docs/owner-todo.md` current and answer from it; remove items the moment he reports them done.
+- **Preview link (owner 2026-10-22):** after EVERY change, end the report with the one stable link to the live site. Every push goes to `main`, so the site is always the Production deployment: its permanent `<project>.vercel.app` address (exact address still to be confirmed by the owner; add it here), and https://usekeyshift.com once the domain is connected. Never give per-deployment hash links.
 - He works from the Claude app with no laptop: dashboard steps are explained click by click.
 - Domain: usekeyshift.com (owned). Host: Vercel. Stack and settings: `docs/ops.md`.
 
