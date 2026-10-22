@@ -22,7 +22,9 @@ export async function session(): Promise<Session> {
 }
 
 async function ensure(s: Session): Promise<Session> {
-  await db.org.upsert({ where: { id: s.orgId }, update: {}, create: { id: s.orgId } });
+  // Several requests from a new workspace's first page arrive together; a lost race to create the row is fine.
+  try { await db.org.upsert({ where: { id: s.orgId }, update: {}, create: { id: s.orgId } }); }
+  catch (e) { if ((e as { code?: string }).code !== "P2002") throw e; }
   return s;
 }
 
