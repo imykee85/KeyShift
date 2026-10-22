@@ -143,3 +143,6 @@ svg.chart text{fill:var(--muted);font:11px var(--f-mono)}
 .theme-btn .sun{display:none}
 :root[data-theme="dark"] .theme-btn .sun{display:block}:root[data-theme="dark"] .theme-btn .moon{display:none}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .theme-btn .sun{display:block}:root:not([data-theme="light"]) .theme-btn .moon{display:none}}
+
+/* KeyShift mark: the brand key, drawn in the current ink colour in both themes (mask of public/brand/logo.png). */
+.mark{display:inline-block;flex:none;width:16px;height:30px;background:var(--ink);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat}
