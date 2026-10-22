@@ -1,0 +1,22 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - name: Unit tests
+        run: npm test
+      - name: Install Chromium
+        run: npx playwright@1.56.1 install --with-deps chromium
+      - name: Browser privacy test
+        run: CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux/chrome | head -1) npm run test:e2e
+      - name: No network code in the scanner page
+        run: "! grep -nE 'fetch\\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|<script src|<link rel=.stylesheet' public/index.html"
