@@ -9,288 +9,401 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Find every AI provider key you run, see what is exposed, and rotate on schedule. The scanner runs entirely in your browser.">
 <style>
-/* Layout: an instrument panel. One live scanner up top, the read-out beside it, then the case for the product in plain bands. */
+/* Layout: a calm light console. Dotted canvas, white floating cards that tilt off the grid, near-black glossy buttons. Single light theme by choice. */
 :root{
-  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#E9EDF3; --line:#D5DBE5; --ink:#11151C; --muted:#5A6476;
-  --brass:#9A6416; --brass-soft:#F4E7D2; --on-brass:#FFFFFF;
-  --crit:#C4372E; --crit-soft:#FADFDC; --warn:#9A6A0E; --warn-soft:#F8ECD2; --ok:#1C7F52; --ok-soft:#DBF0E5;
-  --code:#0F141C; --code-ink:#D7DEE9;
-  --f-display:"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
-  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --f-mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
-  --r:12px;
+  color-scheme:light;
+  --canvas:#F4F4F4; --surface:#FFFFFF; --soft:#F7F7F7; --line:#E4E4E4; --line2:#D9D9D9;
+  --ink:#141414; --ink2:#3D3D3D; --muted:#6E6E6E; --faint:#A3A3A3;
+  --ok:#1F9D57; --ok-soft:#E5F5EC; --warn:#B7791F; --warn-soft:#FBF1DE; --crit:#D14343; --crit-soft:#FCE8E8;
+  --dot:#D6D6D6;
+  --f:"SF Pro Display","SF Pro Text",-apple-system,"Segoe UI Variable Display","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.04),0 24px 48px rgba(0,0,0,.10);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0C0F14; --surface:#141922; --sunk:#1A202B; --line:#273041; --ink:#E8ECF2; --muted:#8E98AB;
-  --brass:#E2AE62; --brass-soft:#2E2414; --on-brass:#141006;
-  --crit:#F2685D; --crit-soft:#3A1A18; --warn:#E8B551; --warn-soft:#352A12; --ok:#55C592; --ok-soft:#14301F;
-  --code:#080A0E; --code-ink:#D7DEE9; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0C0F14; --surface:#141922; --sunk:#1A202B; --line:#273041; --ink:#E8ECF2; --muted:#8E98AB;
-  --brass:#E2AE62; --brass-soft:#2E2414; --on-brass:#141006;
-  --crit:#F2685D; --crit-soft:#3A1A18; --warn:#E8B551; --warn-soft:#352A12; --ok:#55C592; --ok-soft:#14301F;
-  --code:#080A0E; --code-ink:#D7DEE9; color-scheme:dark}
-
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;accent-color:#141414}
+html,body{margin:0}
+body{background:var(--canvas);color:var(--ink);font:16px/1.55 var(--f);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
 a{color:inherit}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px;border-radius:4px}
-.mono{font-family:var(--f-mono)}
-.label{font:600 11.5px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
 p{margin:0;text-wrap:pretty}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.dots{background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px}
 
-/* Header */
-header{padding-block:22px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font:700 18px/1 var(--f-display);letter-spacing:-.01em;text-decoration:none}
+/* Buttons */
+.btn{font:500 15px/1 var(--f);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:10px;border:1px solid var(--line2);background:linear-gradient(#FBFBFB,#EDEDED);color:var(--ink);text-decoration:none;cursor:pointer;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.06);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(0,0,0,.08)}
+.btn.dark{background:linear-gradient(#3A3A3A,#141414);color:#fff;border-color:#0A0A0A;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 0 #000,0 6px 14px rgba(0,0,0,.18)}
+.btn.small{padding:9px 13px;font-size:13.5px;border-radius:9px}
+button{font:inherit}
+
+/* Nav */
+.nav-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:26px}
+.brand{display:flex;align-items:center;gap:9px;font:600 24px/1 var(--f);letter-spacing:-.04em;text-decoration:none}
 .brand svg{width:26px;height:26px}
-.nav{display:flex;gap:22px;align-items:center;font-size:14px;color:var(--muted)}
-.nav a{text-decoration:none}
-.nav a:hover{color:var(--ink)}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font:500 12.5px/1 var(--f-mono);color:var(--muted);background:var(--surface)}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
-@media (max-width:720px){.nav .hide-s{display:none}.nav{gap:14px}}
+.links{display:flex;align-items:center;gap:4px}
+.links a{padding:9px 16px;border-radius:9px;text-decoration:none;color:var(--ink2);font-size:15px}
+.links a.on{background:var(--surface);box-shadow:var(--shadow);color:var(--ink)}
+.links a:hover{color:var(--ink)}
+.nav-right{display:flex;gap:10px;align-items:center}
+@media (max-width:900px){.links{display:none}}
+@media (max-width:420px){.nav-right .btn:not(.dark){display:none}}
 
 /* Hero */
-.hero{padding-block:44px 28px;display:grid;gap:22px}
-.hero h1{font-size:clamp(40px,7.2vw,86px);line-height:.98;letter-spacing:-.045em;font-weight:760;max-width:14ch}
-.hero h1 em{font-style:normal;color:var(--brass)}
-.hero .lead{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:60ch}
-.trust{display:flex;flex-wrap:wrap;gap:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:40px;align-items:center;padding-block:56px 72px}
+@media (max-width:940px){.hero{grid-template-columns:minmax(0,1fr);padding-block:24px 48px}}
+.proof-line{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:14.5px}
+.proof-line .chips{display:flex}
+.proof-line .chips i{width:22px;height:22px;border-radius:50%;border:2px solid var(--canvas);margin-left:-6px;display:grid;place-items:center;font:700 9px var(--mono);font-style:normal;color:#fff}
+.proof-line .chips i:first-child{margin-left:0}
+.hero h1{font-size:clamp(38px,4.6vw,62px);line-height:1.04;margin-top:22px;max-width:13ch}
+.hero .lead{font-size:18px;color:var(--ink2);max-width:46ch;margin-top:22px;line-height:1.5}
+.hero .ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:32px}
+.stats{display:flex;gap:0;margin-top:56px}
+.stats div{padding-right:24px;margin-right:24px;border-right:1px solid var(--line2);min-width:0}
+.stats div:last-child{border:0;margin:0;padding:0}
+.stats b{display:block;font:500 34px/1 var(--f);letter-spacing:-.03em}
+.stats span{font-size:14px;color:var(--muted);display:block;margin-top:10px}
+@media (max-width:520px){.stats div{padding-right:12px;margin-right:12px}.stats b{font-size:24px}.stats span{font-size:12.5px}}
+
+/* Floating dashboard */
+.stage{position:relative;min-height:470px}
+.win{position:absolute;inset:0 6% 12% 4%;background:#EFEFEF;border-radius:18px;box-shadow:var(--shadow)}
+.win-bar{display:flex;align-items:center;gap:7px;padding:14px 16px;background:var(--surface);border-radius:18px 18px 0 0}
+.win-bar i{width:10px;height:10px;border-radius:50%}
+.win-bar .url{flex:1;height:10px;border-radius:5px;background:#EDEDED;margin-left:60px;max-width:300px}
+.win-title{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;font-size:19px;letter-spacing:-.02em}
+.live{font-size:12.5px;color:var(--ok);background:var(--ok-soft);padding:4px 9px;border-radius:7px;display:inline-flex;gap:6px;align-items:center}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.card{position:absolute;background:var(--surface);border-radius:14px;box-shadow:var(--shadow-lg);border:1px solid rgba(0,0,0,.04)}
+.c-score{left:7%;top:24%;width:46%;padding:16px 18px;transform:rotate(-2deg)}
+.c-score .lbl{font-size:13.5px;color:var(--ink2)}
+.c-score .big{display:flex;align-items:center;gap:12px;margin:12px 0}
+.c-score .big b{font:500 32px/1 var(--f)}
+.c-score .big span{font-size:13px;background:#EFEFEF;padding:6px 10px;border-radius:7px}
+.c-score .bars{display:flex;gap:3px;align-items:flex-end;height:26px}
+.c-score .bars i{width:7px;border-radius:2px;background:#E3E3E3}
+.c-score .bars i.on{background:var(--ink)}
+.c-score .foot{font-size:12.5px;color:var(--muted);margin-top:10px}
+.c-threat{right:0;top:20%;width:48%;padding:16px 18px;transform:rotate(5deg)}
+.c-threat h4{margin:0 0 10px;font-size:14px;font-weight:600}
+.c-threat li{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink2);padding:6px 0}
+.c-threat li b{margin-left:auto;font:500 13px var(--mono);color:var(--ink)}
+.c-threat ul{list-style:none;margin:0;padding:0}
+.ico{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center;flex:none;background:var(--soft)}
+.ico svg{width:14px;height:14px}
+.c-row{left:0;width:58%;padding:13px 15px;display:flex;align-items:center;gap:12px}
+.c-row .t{flex:1;min-width:0}
+.c-row b{display:block;font-size:13.5px;font-weight:600}
+.c-row span.s{font-size:12px;color:var(--muted)}
+.pill{font-size:11.5px;padding:4px 8px;border-radius:7px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.ok::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.plain{background:#EFEFEF;color:var(--ink2)}
+.c-r1{top:63%;transform:rotate(-1deg)}
+.c-r2{top:79%;left:22%;width:62%;transform:rotate(2deg)}
+@media (max-width:560px){.stage{min-height:420px}.c-score{width:56%;left:3%}.c-threat{width:56%;top:15%}.c-row{width:86%}.c-r2{left:10%;width:86%}.c-threat li{font-size:11.5px}}
+
+/* Strip */
+.strip{background:var(--surface);border-block:1px solid var(--line)}
+.strip .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-block:28px;flex-wrap:wrap}
+.strip p{color:var(--ink2);font-size:15.5px}
+.marks{display:flex;gap:44px;flex-wrap:wrap;align-items:center}
+.marks span{font:700 21px/1 var(--f);letter-spacing:-.04em;color:#4A4A4A}
+.marks span.m{font-family:var(--mono);font-weight:600;font-size:18px;letter-spacing:0}
+
+/* Section heads */
+section.sec{padding-block:96px}
+.tag{display:inline-block;font-size:13px;padding:6px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.sec-head{text-align:center;display:grid;justify-items:center;gap:16px;margin-bottom:48px}
+.sec-head h2{font-size:clamp(32px,4.4vw,46px);line-height:1.08}
+.sec-head p{color:var(--ink2);max-width:52ch;font-size:16.5px}
+
+/* Problem cards */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column}
+.pcard .vis{background:var(--soft);border-radius:14px;height:250px;position:relative;overflow:hidden;display:grid;place-items:center}
+.pcard .txt{padding:22px 14px 14px}
+.pcard h3{font-size:21px}
+.pcard p{color:var(--ink2);margin-top:8px;font-size:15px;max-width:44ch}
+.mini{width:78%;background:var(--surface);border-radius:11px;box-shadow:var(--shadow);overflow:hidden}
+.mini .bar{display:flex;gap:5px;padding:9px 11px;border-bottom:1px solid var(--line)}
+.mini .bar i{width:7px;height:7px;border-radius:50%}
+.mini pre{margin:0;padding:12px 14px;font:11.5px/1.75 var(--mono);color:var(--ink2);white-space:pre;overflow:hidden}
+.mini pre .hl{background:var(--crit-soft);color:var(--crit);border-radius:3px}
+.mini pre .ln{color:var(--faint)}
+.nodes{display:grid;gap:30px;justify-items:center;position:relative}
+.nodes .row{display:flex;gap:14px}
+.node{display:inline-flex;gap:7px;align-items:center;font-size:13px;padding:9px 13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.node.hot{border-color:var(--crit);color:var(--crit)}
+.wire{width:62%;height:26px;border:1.5px dashed var(--line2);border-top:0;border-radius:0 0 12px 12px;margin-top:-22px;margin-bottom:-22px;position:relative}.wire::after{content:"";position:absolute;left:50%;top:100%;height:20px;border-left:1.5px dashed var(--line2)}
+.spark{width:82%}
+.spark svg{width:100%;height:150px;display:block}
+.timer{display:grid;gap:10px;width:78%}
+.trow{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.trow b{font:600 12.5px var(--mono)}
+
+/* Gap diagram */
+.gap{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:32px 24px;overflow-x:auto}
+.gap-grid{display:grid;grid-template-columns:150px repeat(3,minmax(140px,1fr)) 150px;gap:14px 16px;align-items:center;min-width:820px}
+.gap-grid .gh{grid-column:2/5;text-align:center;font-size:12.5px;color:var(--muted)}
+.gap-grid .gh span{background:var(--soft);border:1px solid var(--line);padding:5px 10px;border-radius:7px}
+.gn{display:flex;align-items:center;gap:9px;font-size:13px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--soft);color:var(--ink2)}
+.gn.mid{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.05);color:var(--ink)}
+.gn.end{opacity:.55}
+.gap-zone{grid-column:2/5;border:1.5px dashed var(--line2);border-radius:14px;height:0}
+.gap-note{display:flex;justify-content:space-between;gap:12px;margin-top:22px;font-size:13.5px;color:var(--muted);flex-wrap:wrap;min-width:820px}
 
 /* Scanner */
-.console{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:start;padding-block:8px 64px}
-@media (max-width:900px){.console{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.scan-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
+@media (max-width:900px){.scan-grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;min-width:0;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03)}
 .panel-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.lights{display:flex;gap:6px}.lights i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.lights{display:flex;gap:6px}.lights i{width:10px;height:10px;border-radius:50%}
+.label{font:500 12px/1 var(--f);color:var(--muted)}
+.sample-note{padding:9px 16px;font-size:12.5px;color:var(--muted);background:var(--soft);border-bottom:1px solid var(--line)}
 .input-wrap{position:relative}
-textarea{display:block;width:100%;min-height:300px;resize:vertical;border:0;background:var(--code);color:var(--code-ink);font:13.5px/1.7 var(--f-mono);padding:16px 18px;outline:none;tab-size:2}
-textarea::placeholder{color:#6B7486}
-.drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--brass) 18%,transparent);border:2px dashed var(--brass);color:var(--ink);font:600 15px var(--f-mono)}
+textarea{display:block;width:100%;min-height:300px;resize:vertical;border:0;background:#FBFBFB;color:var(--ink);font:13px/1.75 var(--mono);padding:16px 18px;outline:none}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:rgba(255,255,255,.85);border:2px dashed var(--ink);font:500 15px var(--f)}
 .input-wrap.drag .drop{display:grid}
 .panel-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line)}
-.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
-button,.btn{font:600 14px/1 var(--f-body);border-radius:9px;padding:11px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
-button:hover,.btn:hover{border-color:var(--muted)}
-.primary{background:var(--brass);border-color:var(--brass);color:var(--on-brass)}
-.primary:hover{filter:brightness(1.06);border-color:var(--brass)}
-.sample-note{padding:8px 16px;font:12px/1.4 var(--f-mono);color:var(--muted);background:var(--sunk);border-bottom:1px solid var(--line)}
-
-/* Read-out */
-.readout{display:flex;flex-direction:column}
 .gauge{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;padding:20px 18px}
-.dial{width:132px;height:132px;position:relative}
+.dial{width:124px;height:124px;position:relative}
 .dial svg{width:100%;height:100%;transform:rotate(-90deg)}
-.dial .num{position:absolute;inset:0;display:grid;place-items:center;font:700 40px/1 var(--f-mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.dial .num small{display:block;font-size:11px;font-weight:500;letter-spacing:.1em;color:var(--muted);text-align:center;margin-top:4px}
-.level{font:700 26px/1.1 var(--f-display);letter-spacing:-.02em}
+.dial .num{position:absolute;inset:0;display:grid;place-items:center;font:500 38px/1 var(--f);letter-spacing:-.04em}
+.dial .num small{display:block;font-size:11px;color:var(--muted);text-align:center;margin-top:4px;letter-spacing:.02em}
+.level{font-size:24px;font-weight:500;letter-spacing:-.02em}
 .level.healthy{color:var(--ok)}.level.elevated{color:var(--warn)}.level.critical{color:var(--crit)}
-.verdict{color:var(--muted);font-size:14.5px;margin-top:6px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line)}
-.stat{padding:14px 16px;border-right:1px solid var(--line)}.stat:last-child{border-right:0}
-.stat b{display:block;font:700 24px/1 var(--f-mono);font-variant-numeric:tabular-nums}
-.stat span{font-size:12px;color:var(--muted)}
-@media (max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}}
-.findings{padding:6px 0 4px;flex:1}
-.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px 6px}
+.verdict{color:var(--ink2);font-size:14.5px;margin-top:6px}
+.rstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line)}
+.rstats .stat{padding:14px 16px;border-right:1px solid var(--line)}.rstats .stat:last-child{border-right:0}
+.rstats .stat b{display:block;font:500 24px/1 var(--f)}
+.rstats .stat span{font-size:12px;color:var(--muted)}
+@media (max-width:480px){.rstats{grid-template-columns:repeat(2,minmax(0,1fr))}.rstats .stat:nth-child(2){border-right:0}.rstats .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 6px}
 .toggle{font-size:13px;padding:6px 10px}
 .row{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px}
 .row + .row{border-top:1px solid var(--line)}
-.sev{align-self:stretch;border-radius:2px;background:var(--ok)}
-.sev.elevated{background:var(--warn)}.sev.critical{background:var(--crit)}
-.rname{font:600 14px/1.3 var(--f-mono);overflow-wrap:anywhere}
+.sev{align-self:stretch;border-radius:2px;background:var(--ok)}.sev.elevated{background:var(--warn)}.sev.critical{background:var(--crit)}
+.rname{font:600 13.5px/1.3 var(--mono);overflow-wrap:anywhere}
 .rmeta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}
-.tag{font:600 11px/1 var(--f-mono);padding:5px 7px;border-radius:5px;white-space:nowrap}
-.tag.public{background:var(--crit-soft);color:var(--crit)}
-.tag.hardcoded{background:var(--warn-soft);color:var(--warn)}
-.tag.server{background:var(--ok-soft);color:var(--ok)}
-.empty{padding:18px 16px;color:var(--muted);font-size:14px}
+.tag.public,.tag.hardcoded,.tag.server{font:500 11.5px/1 var(--f);padding:5px 8px;border-radius:7px;white-space:nowrap;border:0;box-shadow:none}
+.tag.public{background:var(--crit-soft);color:var(--crit)}.tag.hardcoded{background:var(--warn-soft);color:var(--warn)}.tag.server{background:var(--ok-soft);color:var(--ok)}
+.empty{padding:16px;color:var(--muted);font-size:14px}
 .share{padding:16px;border-top:1px solid var(--line);display:grid;gap:12px}
-.share img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;font-size:14px;transition:.25s;pointer-events:none;z-index:20}
+.share img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;transition:.25s;pointer-events:none;z-index:20}
 .toast.on{opacity:1;transform:translateX(-50%)}
 
-/* Bands */
-section.band{padding-block:72px;border-top:1px solid var(--line)}
-.band h2{font-size:clamp(30px,4.4vw,50px);line-height:1.04;letter-spacing:-.035em;font-weight:740;max-width:20ch}
-.band .sub{color:var(--muted);font-size:17.5px;max-width:62ch;margin-top:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
-@media (max-width:860px){.grid3{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-width:0}
-.card h3{font-size:19px;letter-spacing:-.01em;margin-bottom:8px}
-.card p{color:var(--muted);font-size:15px}
-.code{background:var(--code);color:var(--code-ink);border-radius:10px;padding:14px 16px;font:12.5px/1.65 var(--f-mono);overflow-x:auto;white-space:pre}
-.code .k{color:#E2AE62}.code .c{color:#6E788B}
-
-/* Proof */
-.proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+/* Proof + pricing */
+.proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
 @media (max-width:860px){.proof{grid-template-columns:minmax(0,1fr)}}
-.steps{display:grid;gap:14px;margin-top:28px;counter-reset:s;padding:0;list-style:none}
-.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;font-size:15.5px}
-.steps li::before{counter-increment:s;content:counter(s);font:700 13px/28px var(--f-mono);text-align:center;border:1px solid var(--line);border-radius:50%;height:28px}
-.steps b{display:block}
-.steps span{color:var(--muted)}
-
-/* Wedge table */
-.tbl{overflow-x:auto;margin-top:32px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px}
-th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line)}
-tr:last-child td{border-bottom:0}
-th{font:600 11.5px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-td.y{color:var(--ok);font-weight:600}td.n{color:var(--muted)}
-tr.us td{background:var(--brass-soft)}
-tr.us td:first-child{font-weight:700}
-
-/* Product preview */
-.preview{margin-top:36px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
-@media (max-width:900px){.preview{grid-template-columns:minmax(0,1fr)}}
-.inv .r{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 90px 64px;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:13.5px}
-.inv .r.h{border-top:0;font:600 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.inv .nm{font-family:var(--f-mono);font-weight:600;overflow-wrap:anywhere}
-.inv .nm small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-.inv svg{width:90px;height:26px;display:block}
-.risk{font:700 13px var(--f-mono);text-align:right}
-@media (max-width:560px){.inv .r{grid-template-columns:minmax(0,1fr) 64px}.inv .r > :nth-child(2),.inv .r > :nth-child(3){display:none}}
-.inc .bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden;margin:10px 0 14px}
-.inc .bar i{display:block;height:100%;width:60%;background:var(--brass)}
-.inc ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;font:13px/1.4 var(--f-mono)}
-.inc li{display:flex;gap:10px;align-items:center}
-.box{width:16px;height:16px;border:1.5px solid var(--line);border-radius:4px;flex:none;display:grid;place-items:center;font-size:11px}
-.box.on{background:var(--ok);border-color:var(--ok);color:var(--surface)}
-.slack{margin-top:16px;font:12.5px/1.6 var(--f-mono);background:var(--sunk);border-radius:9px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
-
-/* Pricing */
-.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:36px}
+.code{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;font:12.5px/1.7 var(--mono);overflow-x:auto;white-space:pre;color:var(--ink2);box-shadow:var(--shadow)}
+.code .k{color:var(--ink);font-weight:600}.code .c{color:var(--faint)}
+.steps{display:grid;gap:12px;margin-top:24px;padding:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;font-size:15px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.steps li::before{counter-increment:s;content:counter(s);font:600 12px/26px var(--mono);text-align:center;border-radius:8px;background:var(--soft);border:1px solid var(--line);height:26px}
+.steps b{display:block;font-weight:600}.steps span{color:var(--muted)}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 @media (max-width:860px){.prices{grid-template-columns:minmax(0,1fr)}}
-.price{display:flex;flex-direction:column;gap:14px}
-.price.feat{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
-.price .amt{font:700 40px/1 var(--f-display);letter-spacing:-.03em}
-.price .amt small{font:500 15px var(--f-body);color:var(--muted);letter-spacing:0}
-.price ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14.5px;color:var(--muted)}
-.price li::before{content:"→ ";color:var(--brass)}
-.price .btn{margin-top:auto;justify-content:center}
-
-footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.price{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.price.feat{background:linear-gradient(#262626,#111);color:#fff;border-color:#000;box-shadow:var(--shadow-lg)}
+.price.feat .label,.price.feat li{color:#BDBDBD}
+.price .amt{font:500 44px/1 var(--f);letter-spacing:-.04em}
+.price .amt small{font-size:15px;color:var(--muted);letter-spacing:0}
+.price ul{margin:0;padding:0;list-style:none;display:grid;gap:9px;font-size:14.5px;color:var(--ink2)}
+.price li{display:flex;gap:8px}.price li::before{content:"✓";font-weight:700}
+.price .btn{margin-top:auto}
+.price.feat .btn{background:linear-gradient(#fff,#E8E8E8);color:var(--ink);border-color:#fff}
+footer{padding-block:40px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line)}
+footer a{text-decoration:none}footer a:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
+<div class="dots">
 <div class="wrap">
-  <header>
+  <header class="nav-bar">
     <a class="brand" href="#top" aria-label="Keyshift home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--ink)"/><circle cx="12" cy="16" r="4.5" fill="none" stroke="var(--brass)" stroke-width="2.4"/><path d="M16.5 16h9M22 16v4M25.5 16v3" stroke="var(--brass)" stroke-width="2.4" stroke-linecap="round"/></svg>
-      Keyshift
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8.5C4 23 9.2 28.7 16 30c6.8-1.3 12-7 12-14.5V7L16 2z" fill="#141414"/><circle cx="13" cy="15.5" r="3.6" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M16.4 15.5H22M19.5 15.5v3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      keyshift
     </a>
-    <nav class="nav">
-      <a class="hide-s" href="#proof">Privacy</a>
-      <a class="hide-s" href="#product">Product</a>
-      <a href="#pricing">Pricing</a>
-      <span class="pill hide-s"><span class="dot"></span>0 network calls</span>
-      <a class="btn" href="/sign-in" style="padding:8px 13px;font-size:14px">Sign in</a>
+    <nav class="links" aria-label="Sections">
+      <a class="on" href="#top">Home</a><a href="#problem">Problem</a><a href="#scan">Scanner</a><a href="#proof">Privacy</a><a href="#pricing">Pricing</a>
     </nav>
+    <div class="nav-right"><a class="btn small" href="/sign-in">Sign in</a><a class="btn dark small" href="/sign-up">Get started</a></div>
   </header>
 
   <div class="hero" id="top">
-    <span class="label">AI key exposure scanner · free</span>
-    <h1>Know every AI key you run <em>before</em> someone else does.</h1>
-    <p class="lead">Paste a <span class="mono">.env</span>, a config file or a snippet of code. Keyshift finds keys for OpenAI, Anthropic, Gemini, OpenRouter, Groq, fal and 13 more AI providers, plus Stripe, AWS, GitHub and database credentials, then shows which ones reach the browser, which are hardcoded, and how bad it is. The scan runs in this tab. The page is not allowed to make a single network request.</p>
-    <div class="trust">
-      <span class="pill">connect-src 'none'</span>
-      <span class="pill">no scripts from anywhere</span>
-      <span class="pill">no storage, no analytics</span>
-      <a class="pill" href="https://github.com/imykee85/keyshift" rel="noopener">one file, read the source</a>
-    </div>
-  </div>
-
-  <div class="console">
-    <div class="panel">
-      <div class="panel-h">
-        <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
-        <span class="label" id="srcLabel">sample.env</span>
-        <label class="btn" for="files" style="padding:7px 11px;font-size:13px">Open files</label>
-        <input type="file" id="files" multiple hidden>
-      </div>
-      <div class="sample-note" id="sampleNote">Example input with fake keys. Replace it with your own to scan.</div>
-      <div class="input-wrap" id="dropZone">
-        <label for="src" class="label" style="position:absolute;left:-9999px">Text to scan</label>
-        <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste .env, JSON or code. Or drop files here (2 MB each)."></textarea>
-        <div class="drop">Drop files to scan</div>
-      </div>
-      <div class="panel-f">
-        <label class="chk" for="clearAfter"><input type="checkbox" id="clearAfter" checked> Clear the box after scanning</label>
-        <div class="btns">
-          <button type="button" id="sampleBtn">Load sample</button>
-          <button type="button" class="primary" id="scanBtn">Scan locally</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel readout" aria-live="polite">
-      <div class="panel-h"><span class="label" id="roLabel">Read-out · baseline</span><span class="label" id="roTime"></span></div>
-      <div class="gauge">
-        <div class="dial">
-          <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--sunk)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 400" style="transition:stroke-dasharray .7s cubic-bezier(.2,.8,.2,1)"/></svg>
-          <div class="num"><div><span id="score">0</span><small>EXPOSURE</small></div></div>
-        </div>
-        <div>
-          <div class="level healthy" id="level">Healthy</div>
-          <p class="verdict" id="verdict">Nothing scanned yet.</p>
-        </div>
-      </div>
+    <div>
+      <div class="proof-line"><span class="chips" aria-hidden="true"><i style="background:#141414">AI</i><i style="background:#555">KS</i><i style="background:#8A8A8A">$</i></span>Free scanner · nothing leaves your browser</div>
+      <h1>Every AI key you run, found and rotated</h1>
+      <p class="lead">Keyshift finds the OpenAI, Anthropic, Gemini and 16 more provider keys across your env files and hosts, flags the ones that reach the browser, keeps them on a rotation schedule and alerts you when spend spikes. It never stores a usable key.</p>
+      <div class="ctas"><a class="btn" href="#scan">Try the scanner</a><a class="btn dark" href="/sign-up">Get started free</a></div>
       <div class="stats">
-        <div class="stat"><b id="sAi">0</b><span>AI keys found</span></div>
-        <div class="stat"><b id="sPub">0</b><span>shipped to browser</span></div>
-        <div class="stat"><b id="sHard">0</b><span>hardcoded</span></div>
-        <div class="stat"><b id="sOther">0</b><span>other secrets</span></div>
+        <div><b>19</b><span>AI providers detected</span></div>
+        <div><b>0</b><span>Network calls per scan</span></div>
+        <div><b>7 days</b><span>Default rotation policy</span></div>
       </div>
-      <div class="findings">
-        <div class="fhead"><span class="label">AI keys</span><button type="button" class="toggle" id="showAll" aria-pressed="false">Show all</button></div>
-        <div id="aiList"></div>
-        <div class="fhead"><span class="label">Other secrets</span></div>
-        <div id="otherList"></div>
+    </div>
+    <div class="stage" aria-label="Preview of the Keyshift app, sample data">
+      <div class="win">
+        <div class="win-bar"><i style="background:#3BB273"></i><i style="background:#F4B400"></i><i style="background:#3BB273"></i><span class="url"></span></div>
+        <div class="win-title">Key Overview <span class="live">Live</span></div>
       </div>
-      <div class="share">
-        <span class="label">Share card · no fingerprints, no last 4</span>
-        <img id="cardImg" alt="Share card showing the exposure score">
-        <div class="btns">
-          <button type="button" id="dlBtn">Download image</button>
-          <button type="button" id="copyBtn">Copy text</button>
-          <a class="btn primary" id="cta" href="/sign-up">Track these keys and get rotation reminders</a>
-        </div>
+      <div class="card c-score">
+        <div class="lbl">Exposure score</div>
+        <div class="big"><b>12</b><span>Healthy</span></div>
+        <div class="bars" aria-hidden="true"><i style="height:30%"></i><i style="height:45%"></i><i style="height:35%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:50%"></i><i class="on" style="height:85%"></i><i class="on" style="height:70%"></i><i class="on" style="height:95%"></i><i class="on" style="height:80%"></i><i class="on" style="height:100%"></i></div>
+        <div class="foot">Lower than last week · −64</div>
       </div>
+      <div class="card c-threat">
+        <h4>This month</h4>
+        <ul>
+          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><path d="M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2"/></svg></span>Keys rotated<b>18</b></li>
+          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><path d="M12 3 2 20h20L12 3z"/></svg></span>Exposures fixed<b>3</b></li>
+          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></span>Spend spikes caught<b>1</b></li>
+          <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Due this week<b>4</b></li>
+        </ul>
+      </div>
+      <div class="card c-row c-r1"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><path d="m8 9-3 3 3 3M16 9l3 3-3 3"/></svg></span><div class="t"><b>OPENAI_API_KEY</b><span class="s">Rotated 2 days ago · Vercel, Railway</span></div><span class="pill ok">On schedule</span></div>
+      <div class="card c-row c-r2"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div class="t"><b>NEXT_PUBLIC_FAL_KEY</b><span class="s">Moved server-side and rotated</span></div><span class="pill ok">Fixed</span></div>
     </div>
   </div>
 </div>
+</div>
 
-<section class="band" id="proof">
+<div class="strip"><div class="wrap"><p>Built for teams shipping on:</p><div class="marks" aria-label="Supported hosts"><span>Vercel</span><span>Railway</span><span>Render</span><span class="m">fly.io</span><span>Netlify</span><span>Supabase</span></div></div></div>
+
+<section class="sec dots" id="problem">
+  <div class="wrap">
+    <div class="sec-head"><span class="tag">The problem</span><h2>Keys leak where nobody looks</h2><p>Secret scanners watch your repo. Vaults hold what you put in them. The AI keys that actually run your product sit on four hosts, in a browser bundle and on a laptop.</p></div>
+    <div class="grid2">
+      <article class="pcard">
+        <div class="vis"><div class="mini"><div class="bar"><i style="background:#3BB273"></i><i style="background:#F4B400"></i><i style="background:#3BB273"></i></div><pre><span class="ln">1</span>  // .env.production
+<span class="ln">2</span>  DATABASE_URL=postgres://…
+<span class="ln">3</span>  <span class="hl">NEXT_PUBLIC_FAL_KEY=3f9a1c…9e2c</span>
+<span class="ln">4</span>  OPENAI_API_KEY=sk-proj-…f3Qa
+<span class="ln">5</span>
+<span class="ln">6</span>  // ends up in main.js, readable by anyone</pre></div></div>
+        <div class="txt"><h3>Shipped to the browser</h3><p>One <span class="mono">NEXT_PUBLIC_</span> or <span class="mono">VITE_</span> prefix puts a model key in every visitor's DevTools.</p></div>
+      </article>
+      <article class="pcard">
+        <div class="vis"><div class="nodes">
+          <div class="row"><span class="node">Vercel</span><span class="node hot">Breached host</span><span class="node">Railway</span></div>
+          <span class="wire" aria-hidden="true"></span>
+          <div class="row"><span class="node">OPENAI_API_KEY · 2 hosts</span></div>
+        </div></div>
+        <div class="txt"><h3>One breach, every key</h3><p>When a host reports unauthorised access, you rotate everything stored there, and update every other place each key lives.</p></div>
+      </article>
+      <article class="pcard">
+        <div class="vis"><div class="spark"><svg viewBox="0 0 300 150" aria-label="Daily spend with a spike"><line x1="0" x2="300" y1="118" y2="118" stroke="#E4E4E4"/><line x1="0" x2="300" y1="104" y2="104" stroke="#141414" stroke-dasharray="4 4"/><polyline fill="none" stroke="#A3A3A3" stroke-width="2" points="0,106 25,103 50,108 75,101 100,105 125,102 150,107 175,103 200,104 225,100 250,104"/><polyline fill="none" stroke="#D14343" stroke-width="2.5" points="250,104 290,18"/><circle cx="290" cy="18" r="5" fill="#D14343"/><text x="196" y="22" font-size="13" fill="#D14343" font-family="ui-monospace,Menlo,monospace">$287 vs $38</text></svg></div></div>
+        <div class="txt"><h3>Spend is the first alarm</h3><p>A stolen model key gets used until your card is declined. Keyshift flags a day that breaks from the last two weeks.</p></div>
+      </article>
+      <article class="pcard">
+        <div class="vis"><div class="timer">
+          <div class="trow"><span class="mono">ANTHROPIC_API_KEY</span><span class="pill plain">in 5 days</span></div>
+          <div class="trow"><span class="mono">GROQ_API_KEY</span><span class="pill warn">due today</span></div>
+          <div class="trow"><span class="mono">SUPABASE_SERVICE_ROLE_KEY</span><span class="pill crit">110 days overdue</span></div>
+        </div></div>
+        <div class="txt"><h3>Keys nobody rotates</h3><p>Made in a hurry, never touched again. Each key gets a policy, an owner and a zero-downtime checklist.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="gap" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><span class="tag">Where Keyshift fits</span><h2>The gap between your code and your bill</h2><p>Every tool you already own sees part of a key's life. Keyshift follows it from the file to the host to the invoice.</p></div>
+    <div class="gap">
+      <div class="gap-grid">
+        <span></span><div class="gh"><span>What Keyshift tracks for every key</span></div><span></span>
+        <div class="gn end">Leak scanners</div><div class="gn mid">Detection by format &amp; name</div><div class="gn mid">Browser exposure</div><div class="gn mid">Every host it lives on</div><div class="gn end">Secret managers</div>
+        <div class="gn end">Provider dashboards</div><div class="gn mid">Rotation policy &amp; owner</div><div class="gn mid">Zero-downtime playbook</div><div class="gn mid">Daily spend &amp; spikes</div><div class="gn end">Cloud key services</div>
+        <div class="gn end">Slack</div><div class="gn mid">Instant alerts</div><div class="gn mid">Incident mode</div><div class="gn mid">Monday digest</div><div class="gn end">Your CI runner</div>
+      </div>
+      <div class="gap-note"><span>Others: find leaks in code, or store secrets.</span><span>Keyshift: manages the AI keys you already run, and never holds one.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec dots" id="scan">
+  <div class="wrap">
+    <div class="sec-head"><span class="tag">Free scanner</span><h2>See your exposure in ten seconds</h2><p>Paste a .env, a config file or code. It runs in this tab; the page is not allowed to make a single network request.</p></div>
+    <div class="scan-grid">
+      <div class="panel">
+        <div class="panel-h">
+          <div class="lights" aria-hidden="true"><i style="background:#3BB273"></i><i style="background:#F4B400"></i><i style="background:#3BB273"></i></div>
+          <span class="label mono" id="srcLabel">sample.env</span>
+          <label class="btn small" for="files">Open files</label>
+          <input type="file" id="files" multiple hidden>
+        </div>
+        <div class="sample-note" id="sampleNote">Example input with fake keys. Replace it with your own to scan.</div>
+        <div class="input-wrap" id="dropZone">
+          <label for="src" style="position:absolute;left:-9999px">Text to scan</label>
+          <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste .env, JSON or code. Or drop files here (2 MB each)."></textarea>
+          <div class="drop">Drop files to scan</div>
+        </div>
+        <div class="panel-f">
+          <label class="chk" for="clearAfter"><input type="checkbox" id="clearAfter" checked> Clear the box after scanning</label>
+          <div class="btns"><button type="button" class="btn small" id="sampleBtn">Load sample</button><button type="button" class="btn dark small" id="scanBtn">Scan locally</button></div>
+        </div>
+      </div>
+      <div class="panel" aria-live="polite">
+        <div class="panel-h"><span class="label" id="roLabel">Read-out · baseline</span><span class="label" id="roTime"></span></div>
+        <div class="gauge">
+          <div class="dial">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#EFEFEF" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 400" style="transition:stroke-dasharray .7s cubic-bezier(.2,.8,.2,1)"/></svg>
+            <div class="num"><div><span id="score">0</span><small>EXPOSURE</small></div></div>
+          </div>
+          <div><div class="level healthy" id="level">Healthy</div><p class="verdict" id="verdict">Nothing scanned yet.</p></div>
+        </div>
+        <div class="rstats">
+          <div class="stat"><b id="sAi">0</b><span>AI keys found</span></div>
+          <div class="stat"><b id="sPub">0</b><span>shipped to browser</span></div>
+          <div class="stat"><b id="sHard">0</b><span>hardcoded</span></div>
+          <div class="stat"><b id="sOther">0</b><span>other secrets</span></div>
+        </div>
+        <div class="findings">
+          <div class="fhead"><span class="label">AI keys</span><button type="button" class="btn small toggle" id="showAll" aria-pressed="false">Show all</button></div>
+          <div id="aiList"></div>
+          <div class="fhead"><span class="label">Other secrets</span></div>
+          <div id="otherList"></div>
+        </div>
+        <div class="share">
+          <span class="label">Share card · no fingerprints, no last 4</span>
+          <img id="cardImg" alt="Share card showing the exposure score">
+          <div class="btns"><button type="button" class="btn small" id="dlBtn">Download image</button><button type="button" class="btn small" id="copyBtn">Copy text</button><a class="btn dark small" id="cta" href="/sign-up">Track these keys and get rotation reminders</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="proof">
   <div class="wrap proof">
     <div>
-      <span class="label">Verify it in under a minute</span>
-      <h2 style="margin-top:12px">Don't trust us. Check the page.</h2>
-      <p class="sub">A tool that asks for live secrets has to prove it can't leak them. This page is one file with no outside scripts, fonts or images, and its security policy forbids every network request. If any code tried to send your keys anywhere, the browser would block it.</p>
+      <span class="tag">Verify it in under a minute</span>
+      <h2 style="font-size:clamp(30px,4vw,42px);line-height:1.08;margin-top:16px">Don't trust us. Check the page.</h2>
+      <p style="color:var(--ink2);margin-top:14px;max-width:52ch">A tool that asks for live secrets has to prove it can't leak them. This page is one file with no outside scripts, fonts or images, and its security policy forbids every network request.</p>
       <ol class="steps">
         <li><div><b>Open DevTools, Network tab.</b><span>Scan anything. The list stays empty.</span></div></li>
-        <li><div><b>View source, search for <span class="mono">Content-Security-Policy</span>.</b><span>It is the first line of the page.</span></div></li>
-        <li><div><b>Search the source for <span class="mono">fetch</span>, <span class="mono">XMLHttpRequest</span>, <span class="mono">WebSocket</span>.</b><span>None are used. The policy would stop them anyway.</span></div></li>
-        <li><div><b>Look at what is kept.</b><span>Provider, a SHA-256 fingerprint, the format prefix and the last 4 characters. The raw value is dropped the moment it is hashed, and the box clears itself.</span></div></li>
+        <li><div><b>Read the response headers.</b><span>Content-Security-Policy: connect-src 'none'.</span></div></li>
+        <li><div><b>Look at what is kept.</b><span>Provider, a SHA-256 fingerprint, the format prefix and the last 4 characters. The value is dropped the moment it is hashed.</span></div></li>
       </ol>
     </div>
-    <div class="code" aria-label="The page's security policy"><span class="c">&lt;!-- line 3 of this page --&gt;</span>
-&lt;meta http-equiv="Content-Security-Policy"
-  content="default-src <span class="k">'none'</span>;
-           script-src 'unsafe-inline';
-           style-src 'unsafe-inline';
-           img-src data: blob:;
-           connect-src <span class="k">'none'</span>;
-           form-action <span class="k">'none'</span>;
-           base-uri <span class="k">'none'</span>"&gt;
+    <div class="code" aria-label="What leaves the scanner"><span class="c">// the page's security policy</span>
+default-src <span class="k">'none'</span>;
+connect-src <span class="k">'none'</span>;
+form-action <span class="k">'none'</span>;
 
-<span class="c">// what leaves the scanner, ever</span>
+<span class="c">// what the app stores, ever</span>
 {
   provider:    "openai",
-  fingerprint: "sha256:9f2c…",   <span class="c">// one-way</span>
+  fingerprint: "sha256:9f2c…",  <span class="c">// one-way</span>
   prefix:      "sk-proj",
   last4:       "Q7aX",
   variable:    "OPENAI_API_KEY",
@@ -300,88 +413,18 @@ footer{padding-block:40px;border-top:1px solid var(--line);color:var(--muted);fo
   </div>
 </section>
 
-<section class="band" id="why">
+<section class="sec dots" id="pricing">
   <div class="wrap">
-    <span class="label">Why now</span>
-    <h2 style="margin-top:12px">Your host got breached. Which keys do you rotate first?</h2>
-    <p class="sub">Every AI app runs on a handful of provider keys spread across Vercel, Railway, GitHub and a laptop. When a host that stores environment variables reports unauthorised access, every customer has to rotate everything, fast. Most teams find out then that nobody knows where all the keys live.</p>
-    <div class="grid3">
-      <div class="card"><h3>A leaked AI key is a bill</h3><p>Model APIs bill by the token. A key in a public bundle can be scraped and run until your card is declined. Spend is the earliest alarm, so Keyshift watches it.</p></div>
-      <div class="card"><h3>Prefixes ship secrets</h3><p><span class="mono">NEXT_PUBLIC_</span>, <span class="mono">VITE_</span> and <span class="mono">EXPO_PUBLIC_</span> put a value into the browser bundle. One wrong prefix on <span class="mono">FAL_KEY</span> and anyone can read it from DevTools.</p></div>
-      <div class="card"><h3>Rotation rots</h3><p>Keys get created in a hurry and never touched again. Keyshift puts each one on a schedule and walks you through a zero-downtime swap on every host it lives on.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="wedge">
-  <div class="wrap">
-    <span class="label">Where Keyshift fits</span>
-    <h2 style="margin-top:12px">Scanners find leaks. Vaults store secrets. Nobody manages AI keys.</h2>
-    <div class="tbl">
-      <table>
-        <thead><tr><th></th><th>Finds AI provider keys</th><th>Browser exposure</th><th>Rotation schedule + playbooks</th><th>Spend spike alerts</th><th>Holds your keys</th></tr></thead>
-        <tbody>
-          <tr><td>Code leak scanners</td><td class="y">Yes</td><td class="n">Partly</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
-          <tr><td>Secret managers</td><td class="n">No</td><td class="n">No</td><td class="n">Some</td><td class="n">No</td><td class="n">Yes</td></tr>
-          <tr><td>Cloud key services</td><td class="n">No</td><td class="n">No</td><td class="n">Own keys only</td><td class="n">No</td><td class="n">Yes</td></tr>
-          <tr class="us"><td>Keyshift</td><td class="y">19 AI providers</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Never</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="product">
-  <div class="wrap">
-    <span class="label">The app · preview with sample data</span>
-    <h2 style="margin-top:12px">An inventory of fingerprints, not a vault of secrets.</h2>
-    <p class="sub">Connect your hosts and repos. Keyshift reads variable names, never values, and builds one list of every key: where it lives, who owns it, when it was last rotated and what it spends. Spend and auto-rotation run in your own infrastructure, so your admin keys stay with you.</p>
-    <div class="preview">
-      <div class="panel inv">
-        <div class="panel-h"><span class="label">Needs attention</span><span class="label">sample org</span></div>
-        <div class="r h"><span>Key</span><span>Lives on</span><span>30-day spend</span><span style="text-align:right">Risk</span></div>
-        <div class="r"><div class="nm">OPENAI_API_KEY<small>sk-proj…f3Qa · 41 days old</small></div><span>Vercel, Railway</span><svg viewBox="0 0 90 26" aria-label="Spend spike on the last day"><polyline fill="none" stroke="var(--muted)" stroke-width="1.5" points="0,20 10,19 20,21 30,19 40,20 50,18 60,20 70,19 80,18"/><polyline fill="none" stroke="var(--crit)" stroke-width="2" points="80,18 90,3"/><circle cx="90" cy="3" r="2.5" fill="var(--crit)"/></svg><span class="risk" style="color:var(--crit)">93</span></div>
-        <div class="r"><div class="nm">NEXT_PUBLIC_FAL_KEY<small>…9e2c · in browser bundle</small></div><span>Vercel</span><svg viewBox="0 0 90 26" aria-hidden="true"><polyline fill="none" stroke="var(--muted)" stroke-width="1.5" points="0,17 15,16 30,18 45,15 60,16 75,15 90,14"/></svg><span class="risk" style="color:var(--crit)">75</span></div>
-        <div class="r"><div class="nm">SUPABASE_SERVICE_ROLE_KEY<small>…Xw8s · 110 days past policy</small></div><span>Railway</span><svg viewBox="0 0 90 26" aria-hidden="true"><polyline fill="none" stroke="var(--line)" stroke-width="1.5" points="0,22 90,22"/></svg><span class="risk" style="color:var(--warn)">60</span></div>
-        <div class="r"><div class="nm">ANTHROPIC_API_KEY<small>sk-ant-api03…L2mk · rotated 3 days ago</small></div><span>Vercel</span><svg viewBox="0 0 90 26" aria-hidden="true"><polyline fill="none" stroke="var(--muted)" stroke-width="1.5" points="0,14 15,13 30,15 45,12 60,14 75,13 90,12"/></svg><span class="risk" style="color:var(--ok)">10</span></div>
-      </div>
-      <div class="panel inc" style="padding:18px">
-        <span class="label">Incident mode · Vercel</span>
-        <h3 style="font-size:20px;margin-top:10px">3 of 5 rotated</h3>
-        <div class="bar"><i></i></div>
-        <ul>
-          <li><span class="box on">✓</span>NEXT_PUBLIC_FAL_KEY</li>
-          <li><span class="box on">✓</span>ANTHROPIC_API_KEY</li>
-          <li><span class="box on">✓</span>GROQ_API_KEY</li>
-          <li><span class="box"></span>OPENAI_API_KEY · also on Railway</li>
-          <li><span class="box"></span>SUPABASE_SERVICE_ROLE_KEY</li>
-        </ul>
-        <div class="slack">Keyshift weekly · Mon
-3 to rotate · 1 spend spike · 2 exposed
-🔴 OPENAI_API_KEY (…f3Qa): $287 in one day vs $38 normal.</div>
-      </div>
-    </div>
-    <div class="grid3">
-      <div class="card"><h3>Spike detection that doesn't cry wolf</h3><p>Median and spread over 14 days, not a fixed threshold. A $44 day on a $38 key stays quiet. A $287 day pages you.</p></div>
-      <div class="card"><h3>Playbooks for every host</h3><p>Vercel Preview and Production, Railway staged variables, Fly secrets, Supabase edge secrets. A checklist per key, so the old key dies minutes after the new one works.</p></div>
-      <div class="card"><h3>Your runner, your admin keys</h3><p>An open-source GitHub Action pulls usage from OpenAI and Anthropic with your admin key and sends Keyshift daily dollar amounts. Nothing else.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="pricing">
-  <div class="wrap">
-    <span class="label">Pricing</span>
-    <h2 style="margin-top:12px">Cheaper than one leaked key.</h2>
+    <div class="sec-head"><span class="tag">Pricing</span><h2>Cheaper than one leaked key</h2></div>
     <div class="prices">
-      <div class="card price"><span class="label">Free</span><div class="amt">$0</div><ul><li>This scanner, unlimited</li><li>Track up to 5 keys</li><li>Rotation reminders by email</li></ul><a class="btn" href="/sign-up">Start free</a></div>
-      <div class="card price feat"><span class="label">Startup</span><div class="amt">$99<small> /month</small></div><ul><li>Unlimited keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode and playbooks</li><li>Vercel and Railway connectors</li></ul><a class="btn primary" id="cta2" href="/sign-up">Start with Startup</a></div>
-      <div class="card price"><span class="label">Growth · later</span><div class="amt">$299<small> /month</small></div><ul><li>Customer-side auto-rotation</li><li>Host connectors and GitHub App</li><li>Per-environment policies, SSO, audit log</li></ul><span class="btn" aria-disabled="true">In build</span></div>
+      <div class="price"><span class="label">Free</span><div class="amt">$0</div><ul><li>The scanner, unlimited</li><li>Track up to 5 keys</li><li>Rotation reminders by email</li></ul><a class="btn" href="/sign-up">Start free</a></div>
+      <div class="price feat"><span class="label">Startup</span><div class="amt">$99<small> /month</small></div><ul><li>Unlimited keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode and playbooks</li><li>Spend runner and Monday digest</li><li>Team workspaces</li></ul><a class="btn" id="cta2" href="/sign-up">Start with Startup</a></div>
+      <div class="price"><span class="label">Growth · in build</span><div class="amt">$299<small> /month</small></div><ul><li>Customer-side auto-rotation</li><li>Host connectors and GitHub App</li><li>SSO and audit log</li></ul><span class="btn" aria-disabled="true">In build</span></div>
     </div>
   </div>
 </section>
 
-<div class="wrap"><footer><span>Keyshift never stores a usable key. · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://github.com/imykee85/keyshift" rel="noopener">Source</a></span><span class="mono">built for teams shipping on Vercel, Railway, Render, Fly.io, Netlify and Supabase</span></footer></div>
+<div class="wrap"><footer><span>Keyshift never stores a usable key.</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://github.com/imykee85/keyshift" rel="noopener">Source</a> · <a href="/sign-in">Sign in</a></span></footer></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -565,20 +608,20 @@ function render(){
 }
 function drawCard(score,level,ai,pub,hard,providers){
   const c=document.createElement('canvas'), W=1200,H=630; c.width=W;c.height=H; const g=c.getContext('2d');
-  const col= score>=60?'#F2685D':score>=30?'#E8B551':'#55C592';
-  g.fillStyle='#0C0F14'; g.fillRect(0,0,W,H);
-  g.strokeStyle='#1E2532'; g.lineWidth=1; for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}
+  const col= score>=60?'#D14343':score>=30?'#B7791F':'#1F9D57';
+  g.fillStyle='#F4F4F4'; g.fillRect(0,0,W,H);
+  g.fillStyle='#D6D6D6'; for(let x=9;x<W;x+=18) for(let y=9;y<H;y+=18){g.fillRect(x,y,1.6,1.6);} g.fillStyle='#FFFFFF'; g.beginPath(); g.roundRect(40,40,W-80,H-80,28); g.fill();
   const sans='600 28px system-ui,-apple-system,Segoe UI,Roboto,sans-serif', mono='ui-monospace,Menlo,Consolas,monospace';
-  g.fillStyle='#E2AE62'; g.font='600 26px '+mono; g.fillText('KEYSHIFT · AI KEY EXPOSURE · BASELINE',72,96);
-  g.beginPath(); g.arc(250,330,150,0,Math.PI*2); g.strokeStyle='#1A202B'; g.lineWidth=26; g.stroke();
+  g.fillStyle='#141414'; g.font='600 26px '+mono; g.fillText('keyshift · AI key exposure · baseline',80,108);
+  g.beginPath(); g.arc(250,330,150,0,Math.PI*2); g.strokeStyle='#EFEFEF'; g.lineWidth=26; g.stroke();
   g.beginPath(); g.arc(250,330,150,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(score,1)/100); g.strokeStyle=col; g.lineCap='round'; g.stroke();
-  g.fillStyle='#E8ECF2'; g.textAlign='center'; g.font='700 120px '+mono; g.fillText(String(score),250,368); g.textAlign='left';
+  g.fillStyle='#141414'; g.textAlign='center'; g.font='700 120px '+mono; g.fillText(String(score),250,368); g.textAlign='left';
   g.fillStyle=col; g.font='700 76px system-ui,-apple-system,Segoe UI,sans-serif'; g.fillText(level,480,260);
-  g.fillStyle='#E8ECF2'; g.font='700 52px '+mono;
-  [[ai,'AI keys found'],[pub,'shipped to browser'],[hard,'hardcoded']].forEach(([n,l],i)=>{ const x=480+i*230; g.fillText(String(n),x,380); g.fillStyle='#8E98AB'; g.font='500 24px system-ui,sans-serif'; g.fillText(l,x,416); g.fillStyle='#E8ECF2'; g.font='700 52px '+mono; });
-  g.fillStyle='#8E98AB'; g.font='500 24px system-ui,sans-serif';
+  g.fillStyle='#141414'; g.font='700 52px '+mono;
+  [[ai,'AI keys found'],[pub,'shipped to browser'],[hard,'hardcoded']].forEach(([n,l],i)=>{ const x=480+i*230; g.fillText(String(n),x,380); g.fillStyle='#6E6E6E'; g.font='500 24px system-ui,sans-serif'; g.fillText(l,x,416); g.fillStyle='#141414'; g.font='700 52px '+mono; });
+  g.fillStyle='#6E6E6E'; g.font='500 24px system-ui,sans-serif';
   const prov=providers.length?providers.join(' · '):'No AI keys found'; g.fillText(prov.length>60?prov.slice(0,58)+'…':prov,480,500);
-  g.fillStyle='#5A6476'; g.font='500 22px '+mono; g.fillText('Scanned in the browser. Nothing left the tab.'+(CONFIG.domain?'  '+CONFIG.domain:''),72,570);
+  g.fillStyle='#A3A3A3'; g.font='500 22px '+mono; g.fillText('Scanned in the browser. Nothing left the tab.'+(CONFIG.domain?'  '+CONFIG.domain:''),72,570);
   $('cardImg').src=c.toDataURL('image/png'); drawCard.canvas=c;
   cardText=`My AI key exposure (Keyshift baseline): ${score}/100, ${level}. ${ai} AI keys found, ${pub} shipped to the browser, ${hard} hardcoded. Providers: ${providers.join(', ')||'none'}. Scanned locally, nothing left the browser.`;
 }
