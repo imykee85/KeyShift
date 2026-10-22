@@ -9,12 +9,14 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, ar
 let failed = 0;
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) failed++; };
 for (const width of [1440, 390]) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: width < 600, hasTouch: width < 600 });
   const requests = [], logs = [];
   page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) requests.push(r.url()); });
   page.on('console', (m) => logs.push(m.text()));
   page.on('pageerror', (e) => logs.push('ERROR ' + e.message));
   await page.goto(url('scanner'));
+  check(await page.evaluate(() => innerWidth) === width, `${width}px the page lays out at the device width, not a desktop width`);
+  check(await page.evaluate(() => document.compatMode) === 'CSS1Compat', `${width}px standards mode (has a doctype)`);
   await page.fill('#src', `NEXT_PUBLIC_OPENAI_API_KEY=${KEY}`);
   await page.click('#scanBtn');
   await page.waitForTimeout(400);
