@@ -15,11 +15,11 @@ Read `docs/master-brief.md`, then `docs/addendum-a-incidents.md` (wins over the 
 - `src/lib/core/`: pure logic (detect, risk, spike, playbook, messages), used in the browser and on the server.
 - `src/lib/inventory.ts`: keys, locations, spend, rotations. Every browser field passes `cleanText`, which refuses anything that looks like a live secret.
 - Workspace = Clerk organization id or the user id (`src/lib/session.ts`). Admin = personal workspace or `org:admin`.
-- Plans: free (5 keys, email reminders) and startup ($99, Whop). `requirePaid` gates spend, Slack, incident rotations, the runner.
+- Plans: free (5 keys, email reminders) and startup ($29, Whop). `requirePaid` gates spend, Slack, incident rotations, the runner.
 - `src/lib/alerts.ts`: daily job, alerts deduplicated by a unique key, Monday digest (includes open incidents).
 - Addendum A: `src/lib/core/incident.ts` (blastRadius, evidenceFor, rank, status text), `src/lib/incidents.ts` (declare, checklist actions, close), screens `/app/incident`, `/app/incident/[id]`, `/app/keys/radius`. Key locations carry `context` and `runtimeRef` (the Scan screen's "Runtime" field). Rotations are the source of truth for evidence: a rotation without a new fingerprint still means the value changed.
 - Addendum B: caps (`src/lib/core/caps.ts`, states verified/declared/unknown/none, decay, worst-case loss, suggested cap), audit log (`src/lib/audit.ts`, hash chain, trigger in `scripts/db-extra.sql`), evidence export (`src/lib/evidence.ts`, tiny PDF writer `src/lib/pdf.ts`), known-leak list (`src/lib/leak.ts`, `/api/leak/v1/range/<5hex>`, public scanner's opt-in button), CLI (`packages/cli/keyshift.mjs`, zero deps, detection copied verbatim from the scanner; a test enforces it), traction page `/app/admin`.
-- Plans: free, startup ($99), growth ($299: audit log + evidence export). `requireGrowth` gates those.
+- Plans: free, startup ($29), growth ($99: audit log + evidence export). Prices set by the owner 2026-10-22: $0 / $29 / $99 (the briefs' $99/$299 are superseded). `requireGrowth` gates those.
 - The scanner page may contact exactly one origin (https://usekeyshift.com) in exactly two opt-in places (leak button, scan counter). CI enforces it.
 
 ## Design (owner 2026-10-22, from reference screenshots of a security product's site; adapt, never copy its brand, copy or logos)

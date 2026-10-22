@@ -4,8 +4,8 @@ import { HttpError } from "./http";
 export const FREE_KEY_LIMIT = 5;
 export const PLANS = {
   free: { name: "Free", price: 0, keys: FREE_KEY_LIMIT },
-  startup: { name: "Startup", price: 99, keys: Infinity },
-  growth: { name: "Growth", price: 299, keys: Infinity },
+  startup: { name: "Startup", price: 29, keys: Infinity },
+  growth: { name: "Growth", price: 99, keys: Infinity },
 } as const;
 export type PlanId = keyof typeof PLANS;
 

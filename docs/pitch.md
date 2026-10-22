@@ -6,7 +6,7 @@
 
 **Why now:** agents and MCP servers multiply keys on developer machines; supply-chain incidents (packages, images, CI actions) expose every secret in the runtime they touch; hosts that store env vars are targets.
 
-**Product (built):** free in-browser scanner; inventory by fingerprint; exposure and risk score; rotation policies and zero-downtime playbooks; spend tracking and spike alerts; cap states and worst-case loss; incident mode for hosts, packages, images, CI workflows, tools and vendors with blast radius and evidence states; blast-radius map; local CLI for agent configs; known-leak check by k-anonymity; tamper-evident audit log and evidence export; Whop billing ($99 Startup, $299 Growth).
+**Product (built):** free in-browser scanner; inventory by fingerprint; exposure and risk score; rotation policies and zero-downtime playbooks; spend tracking and spike alerts; cap states and worst-case loss; incident mode for hosts, packages, images, CI workflows, tools and vendors with blast radius and evidence states; blast-radius map; local CLI for agent configs; known-leak check by k-anonymity; tamper-evident audit log and evidence export; Whop billing ($29 Startup, $99 Growth).
 
 **Moat (to be earned):** a known-leak hash corpus (gated on legal review), coverage of agent and MCP configs, and verified controls (caps read from providers by the customer's own runner).
 
