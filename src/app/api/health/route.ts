@@ -19,16 +19,15 @@ async function clerkCheck(): Promise<string> {
   try { host = Buffer.from(pk.split("_")[2] || "", "base64").toString("utf8").replace(/\$$/, ""); } catch { /* checked below */ }
   if (!/^[a-z0-9.-]+$/i.test(host)) return "PROBLEM: the publishable key is not readable (copied with extra characters?)";
   const kids = (j: unknown) => new Set(((j as { keys?: { kid?: string }[] })?.keys || []).map((k) => k.kid || ""));
-  try {
-    const [front, back] = await Promise.all([
-      fetch(`https://${host}/.well-known/jwks.json`, { signal: AbortSignal.timeout(6000) }),
-      fetch("https://api.clerk.com/v1/jwks", { headers: { Authorization: `Bearer ${sk}` }, signal: AbortSignal.timeout(6000) }),
-    ]);
-    if (back.status === 401 || back.status === 403) return "PROBLEM: Clerk rejected the secret key";
-    if (!front.ok || !back.ok) return `could not check (Clerk answered ${front.status}/${back.status})`;
-    const a = kids(await front.json()), b = kids(await back.json());
-    return [...a].some((k) => k && b.has(k)) ? `ok: both keys are from the same Clerk app (${pkKind})` : "PROBLEM: the two keys are from DIFFERENT Clerk apps";
-  } catch { return "could not reach Clerk"; }
+  const get = async (label: string, url: string, headers?: Record<string, string>) => {
+    try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(8000) }); return { label, status: r.status, body: r.ok ? await r.json() : null, err: "" }; }
+    catch (e) { return { label, status: 0, body: null, err: e instanceof Error ? `${e.name}: ${e.message}` : "unknown" }; }
+  };
+  const [front, back] = await Promise.all([get("frontend", `https://${host}/.well-known/jwks.json`), get("backend", "https://api.clerk.com/v1/jwks", { Authorization: `Bearer ${sk}` })]);
+  if (back.status === 401 || back.status === 403) return "PROBLEM: Clerk rejected the secret key";
+  for (const r of [front, back]) if (!r.body) return `could not check: ${r.label} request ${r.status ? "answered " + r.status : "failed (" + r.err.replace(sk, "***") + ")"}; frontend host ${host}`;
+  const a = kids(front.body), b = kids(back.body);
+  return [...a].some((k) => k && b.has(k)) ? `ok: both keys are from the same Clerk app (${pkKind})` : `PROBLEM: the two keys are from DIFFERENT Clerk apps (publishable key points at ${host})`;
 }
 
 /** Owner self-check: which settings are present (never their values), whether the database answers, whether the Clerk keys match. */
