@@ -3,7 +3,7 @@
 ## To go live
 1. Accounts: Vercel and Neon you have; create Clerk and Resend. Whop you already have.
 2. Vercel: Add New → Project → import `imykee85/KeyShift`. Before the first deploy, add every setting in `docs/ops.md` (Claude walks you through each).
-3. Database: in the Vercel project, Storage → Create Database → Neon → name it keyshift → Connect, ticking Production and Preview. It fills the settings in for you.
+3. ~~Database~~ done 2026-10-22 (Neon project keyshift, DATABASE_URL and DIRECT_URL in Vercel). Old note: in the Vercel project, Storage → Create Database → Neon → name it keyshift → Connect, ticking Production and Preview. It fills the settings in for you.
 4. Clerk: new application "Keyshift" (email + Google), turn on Organizations (membership optional), copy the two keys. Later: production instance on usekeyshift.com and its DNS records in GoDaddy.
 5. Whop: product "Keyshift" with two monthly plans, Startup $99 and Growth $299; webhook to https://usekeyshift.com/api/webhooks/whop with payment.succeeded, membership.activated, membership.updated; copy API key, webhook secret, both plan ids and the company id.
 6. Resend: add domain usekeyshift.com, add its DNS records in GoDaddy, make an API key.
@@ -12,6 +12,9 @@
 9. Set `ADMIN_EMAILS` (Config) to your email so /app/admin shows the traction numbers.
 10. Live test on phone and laptop: sign up, scan, add keys, rotate one, declare a test incident, upgrade with a real card, export evidence on Growth, cancel.
 11. Run the spend runner once with `--dry-run` with your own OpenAI/Anthropic admin keys and compare with the providers' billing pages.
+
+## Before the first payment
+- Upgrade the Vercel team to Pro (Hobby is for non-commercial use only).
 
 ## Decisions only you can make
 12. **Addendum A test A4 conflicts with its own rules.** A4 says a key rotated 10 days *before* the incident window is "rotated before, not affected". But that key's current value was the one live during the window, so by the addendum's own definition it is "exposed". I built it as **exposed** (safer). Tell me if you want A4 as written.
