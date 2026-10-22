@@ -9,9 +9,16 @@ export const metadata: Metadata = {
   icons: { icon: "/favicon.svg" },
 };
 
+// Applies the saved light/dark choice before the first paint, so the page never flashes the wrong theme.
+const THEME = `try{var t=localStorage.getItem("ks-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
 const enabled = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const page = <html lang="en"><body>{children}</body></html>;
+  const page = (
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME }} /></head>
+      <body>{children}</body>
+    </html>
+  );
   return enabled ? <ClerkProvider afterSignOutUrl="/" signInFallbackRedirectUrl="/app" signUpFallbackRedirectUrl="/app/scan">{page}</ClerkProvider> : page;
 }
