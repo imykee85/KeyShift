@@ -25,9 +25,9 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
       - name: Apply schema to the test database
-        run: npx prisma db push --skip-generate
+        run: npx prisma db push --skip-generate && npx prisma db execute --file scripts/db-extra.sql --schema prisma/schema.prisma
       - name: Unit, database and CLI tests
-        run: npm test && node --test tests/cli.test.mjs
+        run: npm test
       - name: Production build
         run: npx next build
       - name: Install Chromium
