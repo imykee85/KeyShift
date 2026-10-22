@@ -1,9 +1,9 @@
 # Owner to-do (what FVU answers with)
 
 ## To go live
-1. Create accounts (free tiers are fine): Vercel, Clerk, Supabase (or Neon) for Postgres, Resend. Whop you already have.
+1. Accounts: Vercel and Neon you have; create Clerk and Resend. Whop you already have.
 2. Vercel: Add New → Project → import `imykee85/KeyShift`. Before the first deploy, add every setting in `docs/ops.md` (Claude walks you through each).
-3. Supabase: new project → Connect → copy the pooled string to `DATABASE_URL` and the direct string to `DIRECT_URL`.
+3. Database: in the Vercel project, Storage → Create Database → Neon → name it keyshift → Connect, ticking Production and Preview. It fills the settings in for you.
 4. Clerk: new application "Keyshift" (email + Google), turn on Organizations (membership optional), copy the two keys. Later: production instance on usekeyshift.com and its DNS records in GoDaddy.
 5. Whop: product "Keyshift" with two monthly plans, Startup $99 and Growth $299; webhook to https://usekeyshift.com/api/webhooks/whop with payment.succeeded, membership.activated, membership.updated; copy API key, webhook secret, both plan ids and the company id.
 6. Resend: add domain usekeyshift.com, add its DNS records in GoDaddy, make an API key.

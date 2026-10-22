@@ -7,7 +7,7 @@ Stack: Next.js 16 on Vercel, Clerk (sign-in, teams), Postgres (Supabase or Neon)
 | Name | Kind | What |
 |---|---|---|
 | `DATABASE_URL` | Secret | Pooled Postgres connection string |
-| `DIRECT_URL` | Secret | Direct (non-pooled) connection string; the build applies the schema with it (`db-push: applying` in the build log) |
+| `DIRECT_URL` | Secret | Direct (non-pooled) connection string; the build applies the schema with it (`db-push: applying` in the build log). Not needed when Vercel's Neon integration added `DATABASE_URL_UNPOOLED`: the build uses that. |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Config | From Clerk → API keys |
 | `CLERK_SECRET_KEY` | Secret | From Clerk → API keys |
 | `KEYSHIFT_SECRET_KEY` | Secret | 32+ random characters; encrypts Slack webhooks. Never change it after launch (saved webhooks would stop opening) |
