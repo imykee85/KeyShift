@@ -51,7 +51,7 @@ p{margin:0}
 /* Shell */
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 .side{border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;background:var(--surface)}
-.brand{display:flex;align-items:center;gap:9px;font:600 20px/1 var(--f-display);letter-spacing:-.04em;text-decoration:none}
+.brand{display:flex;align-items:center;gap:3px;font:600 20px/1 var(--f-display);letter-spacing:-.04em;text-decoration:none}
 .brand svg{width:24px;height:24px}
 .nav{display:grid;gap:2px}
 .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:500}
@@ -145,4 +145,4 @@ svg.chart text{fill:var(--muted);font:11px var(--f-mono)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .theme-btn .sun{display:block}:root:not([data-theme="light"]) .theme-btn .moon{display:none}}
 
 /* KeyShift mark: the brand key, drawn in the current ink colour in both themes (mask of public/brand/logo.png). */
-.mark{display:inline-block;flex:none;width:22px;height:41px;background:var(--ink);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat}
+.mark{display:inline-block;flex:none;margin-left:4px;width:22px;height:41px;background:var(--ink);-webkit-mask:url(/brand/logo.png) center/contain no-repeat;mask:url(/brand/logo.png) center/contain no-repeat}
