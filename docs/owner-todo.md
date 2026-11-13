@@ -1,34 +1,60 @@
 # Owner to-do (what FVU answers with)
 
-## To go live
-1. Accounts: Vercel and Neon you have; create Clerk and Resend. Whop you already have.
-2. Vercel: Add New → Project → import `imykee85/KeyShift`. Before the first deploy, add every setting in `docs/ops.md` (Claude walks you through each).
-3. ~~Database~~ done 2026-10-22 (Neon project keyshift, DATABASE_URL and DIRECT_URL in Vercel). Old note: in the Vercel project, Storage → Create Database → Neon → name it keyshift → Connect, ticking Production and Preview. It fills the settings in for you.
-4. ~~Clerk~~ done 2026-10-22 (development keys in Vercel; Organizations on, membership optional). Old note: new application "Keyshift" (email + Google), turn on Organizations (membership optional), copy the two keys. Later: production instance on usekeyshift.com and its DNS records in GoDaddy.
-5. Whop: product "Keyshift" with two monthly plans, Startup $29 and Growth $99; webhook to https://usekeyshift.com/api/webhooks/whop with payment.succeeded, membership.activated, membership.updated; copy API key, webhook secret, both plan ids and the company id.
-6. Resend: add domain usekeyshift.com, add its DNS records in GoDaddy, make an API key.
-7. Vercel → Domains: add usekeyshift.com and www; copy the records into GoDaddy.
-8. Email: make privacy@, security@ and hello@usekeyshift.com reach you (Cloudflare Email Routing or Google Workspace).
-9. Set `ADMIN_EMAILS` (Config) to your email so /app/admin shows the traction numbers.
-10. Live test on phone and laptop: sign up, scan, add keys, rotate one, declare a test incident, upgrade with a real card, export evidence on Growth, cancel.
-11. Run the spend runner once with `--dry-run` with your own OpenAI/Anthropic admin keys and compare with the providers' billing pages.
+Updated 2026-11-13. Remove an item the moment it is done.
 
-## Before the first payment
-- Upgrade the Vercel team to Pro (Hobby is for non-commercial use only).
+## Launch checklist, in order
+
+**A. Domain and sign-in (blocks everything else)**
+1. Vercel → Keyshift → Settings → Domains: add `usekeyshift.com` and `www`. Copy the DNS records it shows into GoDaddy. Send Claude a screenshot of the Domains screen before you change GoDaddy.
+2. Clerk: create the **production** instance for usekeyshift.com (Clerk shows its DNS records). Turn on Organizations (membership optional). Copy the new publishable and secret keys into Vercel for Production only (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` Config, `CLERK_SECRET_KEY` Secret). Then open `/api/health` on usekeyshift.com and check the Clerk line says "ok".
+3. Sign up with a new account on usekeyshift.com and sign in with Google and GitHub.
+
+**B. Hosting**
+4. Vercel → Settings → Plan: upgrade the team to Pro. Hobby is for non-commercial use only. Do this before step 8.
+
+**C. Payments (Whop)**
+5. Create the Whop API key for the KeyShift business → `WHOP_API_KEY` (Secret).
+6. Register the webhook `https://usekeyshift.com/api/webhooks/whop` (use the preview address until step 1 is done). Events: `payment.succeeded`, `membership.activated`, `membership.updated`. Copy its `ws_` secret → `WHOP_WEBHOOK_SECRET` (Secret).
+7. Set `WHOP_PLAN_STARTUP` = `plan_NJ58K0OssXeKL` (Config), `WHOP_PLAN_GROWTH` = `plan_6Jl9qe6XLTmix` (Config), `WHOP_COMPANY_ID` = your `biz_...` id (Config). Confirm the plan prices in Whop are $29 and $99.
+8. Test: one real purchase on Startup with your own card, then a cancel. Check the plan turns on and off in the app.
+
+**D. Email (Resend)**
+9. Resend: add `usekeyshift.com`, add its DNS records in GoDaddy, wait for verified.
+10. Create the API key → `RESEND_API_KEY` (Secret). Set `EMAIL_FROM` = `KeyShift <alerts@usekeyshift.com>` (Config).
+11. Make `hello@`, `privacy@` and `security@usekeyshift.com` reach you (Cloudflare Email Routing or Google Workspace).
+
+**E. Settings**
+12. `NEXT_PUBLIC_APP_URL` = `https://usekeyshift.com` (Config).
+13. `ADMIN_EMAILS` = your email (Config). Opens `/app/admin`.
+14. Check `/api/health` shows every setting as "set" (except optional ones).
+
+**F. Full test on the live site (one pass, then tell Claude what breaks)**
+15. Scan: paste a sample `.env`, scan, add the keys.
+16. Keys: rotate one key (mark rotated), set a policy, check the history.
+17. Spend: add one row by hand, add a CSV, check the spike chart.
+18. Incident: declare a test incident on a Startup account, work the checklist, close it.
+19. Growth (after step 8): export evidence as PDF and CSV, check the audit log.
+20. Settings: turn Slack on with a test webhook, check the test message arrives.
+21. Phone: repeat 15 to 16 on a real iPhone and Android phone.
+
+**G. Before public launch**
+22. Decide the A4 rule (below).
+23. Lawyer review of Terms and Privacy (they were written from the app, not reviewed).
+24. Make the GitHub repo public only when you are ready (Settings → General → Danger Zone). The public scanner is already public.
 
 ## Decisions only you can make
-12. **Addendum A test A4 conflicts with its own rules.** A4 says a key rotated 10 days *before* the incident window is "rotated before, not affected". But that key's current value was the one live during the window, so by the addendum's own definition it is "exposed". I built it as **exposed** (safer). Tell me if you want A4 as written.
-13. **Legal review before collecting leaked-key hashes** (Addendum B 3.5): terms of service of each source, computer-misuse and data-protection law. Until you confirm, the known-leak list only fills from customers who opt in. No outside collection is built.
-14. **Read `docs/competitors.md`** (checked 2026-10-22, mostly secondary sources) and confirm the wedge still holds before pitching (Addendum B gate B0).
-15. **Read `docs/privacy-design.md`** and approve it before the CLI is published (gate B2).
+- **A4 rule.** A key rotated 10 days before an incident window is marked "rotated before" by its own test wording, but its live value was in use during the window. Built as **exposed** (safer). Confirm or change it.
+- **Leaked-key list.** No collection from outside sources until legal review (Addendum B 3.5). Only opt-in customer contributions for now.
+- **Competitors.** Read `docs/competitors.md` (mostly secondary sources) and confirm the wedge before pitching.
+- **Privacy design.** Read `docs/privacy-design.md` and approve it before the CLI is published.
 
 ## CLI publishing
-16. npm account with 2FA; create an npm automation token; in GitHub → Settings → Environments, make an environment `npm` with the secret `NPM_TOKEN`. Then tell me and I'll push the tag `cli-v0.1.0` (the workflow publishes with provenance).
+- npm account with 2FA. Create an automation token. In GitHub → Settings → Environments, make an environment `npm` with the secret `NPM_TOKEN`. Then tell Claude, and it pushes the tag `cli-v0.1.0` (the workflow publishes with provenance).
 
 ## Research only you can run
-17. Canary spike (Addendum B 8, two days max): with your own OpenAI/Anthropic accounts and within their terms, make a deliberately limited key and see whether the provider's dashboard or logs show blocked or failed requests. Tell me what you see; I'll write `docs/canary-findings.md` with a go or no-go.
+- Canary spike (Addendum B 8, two days at most): with your own OpenAI or Anthropic accounts and within their terms, make a limited key and see what the provider's dashboard or logs show. Send Claude what you see; it writes `docs/canary-findings.md` with a go or no-go.
 
-## Launch
-18. Make the GitHub repo Public on launch day (Settings → General → Danger Zone).
-19. Scan Eclipse's keys and screenshot the card; post the launch posts from your own accounts; answer comments on day one.
-20. Offer the first ten paying teams a 30-minute call.
+## After launch
+- Scan Eclipse's keys and screenshot the result for the launch post.
+- Post the launch posts from your own accounts and answer comments on day one.
+- Offer the first ten paying teams a 30-minute call.
