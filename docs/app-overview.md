@@ -59,7 +59,7 @@ Public or self-authenticating:
 - **Working on the live site (confirmed by the owner):** homepage, theme toggle, phone layout, sign-in with GitHub and Google.
 - **Not yet confirmed on the live site:** the signed-in screens (scan, keys, spend, incidents, settings), payments, email, Slack, the daily job.
 - **Not configured yet:** Whop keys and plan ids, Resend (email), `ADMIN_EMAILS`, `NEXT_PUBLIC_APP_URL`. Until these are set, payments and email do not work.
-- **Domain:** usekeyshift.com is not yet connected to Vercel. The working address is https://key-shift-ai-labs8.vercel.app.
+- **Domain:** usekeyshift.dev is not yet connected to Vercel. The working address is https://key-shift-ai-labs8.vercel.app.
 
 ## Not built (by design or later)
 Host connectors and a GitHub App (need app registrations), automatic rotation on the customer side, SSO, a curated incident feed (needs an editorial process), collection of leaked-key hashes from outside sources (waits for legal review), canary testing (owner research), gateway or control plane (gate: 10 customers asking and owner approval).

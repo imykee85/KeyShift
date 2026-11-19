@@ -263,7 +263,7 @@ async function main(argv) {
   const args = argv.slice(2);
   if (args.includes("--version")) return console.log(VERSION);
   if (!args.length || args[0] === "help" || args.includes("--help")) {
-    console.log(`keyshift ${VERSION}\n\nUsage: keyshift scan [dir] [--file path ...] [--no-home] [--json] [--push] [--runtime name] [--fail-on-flags]\n\n  scan            Look for AI provider keys in project env and config files, agent/MCP configs and shell profiles.\n  --no-home       Skip files in your home directory.\n  --json          Print findings as JSON (fingerprints, never values).\n  --push          Send fingerprints and metadata to Keyshift (needs KEYSHIFT_TOKEN; KEYSHIFT_URL defaults to https://usekeyshift.com).\n  --runtime NAME  Runtime label for --push (default: local:<folder name>).\n  --fail-on-flags Exit 1 if any finding is flagged (for CI).\n\nWithout --push, keyshift makes no network calls.`);
+    console.log(`keyshift ${VERSION}\n\nUsage: keyshift scan [dir] [--file path ...] [--no-home] [--json] [--push] [--runtime name] [--fail-on-flags]\n\n  scan            Look for AI provider keys in project env and config files, agent/MCP configs and shell profiles.\n  --no-home       Skip files in your home directory.\n  --json          Print findings as JSON (fingerprints, never values).\n  --push          Send fingerprints and metadata to Keyshift (needs KEYSHIFT_TOKEN; KEYSHIFT_URL defaults to https://usekeyshift.dev).\n  --runtime NAME  Runtime label for --push (default: local:<folder name>).\n  --fail-on-flags Exit 1 if any finding is flagged (for CI).\n\nWithout --push, keyshift makes no network calls.`);
     return;
   }
   if (args[0] !== "scan") { console.error(`Unknown command "${args[0]}". Try: keyshift scan`); process.exitCode = 2; return; }
@@ -273,7 +273,7 @@ async function main(argv) {
   const r = await scan({ root: dir, home: !args.includes("--no-home"), extra });
   console.log(args.includes("--json") ? JSON.stringify({ files: r.files, findings: r.findings }, null, 2) : report(r));
   if (args.includes("--push") && r.findings.length) {
-    const token = process.env.KEYSHIFT_TOKEN, base = process.env.KEYSHIFT_URL || "https://usekeyshift.com";
+    const token = process.env.KEYSHIFT_TOKEN, base = process.env.KEYSHIFT_URL || "https://usekeyshift.dev";
     if (!token) { console.error("Set KEYSHIFT_TOKEN (Settings → Spend runner → Make a token) to push."); process.exitCode = 1; return; }
     const res = await fetch(new URL("/api/ingest/keys", base), { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(pushPayload(r, rt)) });
     const j = await res.json().catch(() => ({}));
