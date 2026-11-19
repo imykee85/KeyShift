@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "KeyShift", template: "%s · KeyShift" },
   description: "Every AI key you run, tracked by fingerprint, rotated on schedule, watched for spend spikes. KeyShift never stores a usable key.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.dev"),
   icons: { icon: "/favicon.svg" },
 };
 

@@ -10,11 +10,11 @@
 <script>/* theme before first paint: the visitor's saved choice, else the system setting. The only thing this page stores. */try{var t=localStorage.getItem("ks-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <title>KeyShift</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2 4 7v8.5C4 23 9.2 28.7 16 30c6.8-1.3 12-7 12-14.5V7L16 2z%22 fill=%22%23141414%22/%3E%3Ccircle cx=%2213%22 cy=%2215.5%22 r=%223.6%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.2%22/%3E%3Cpath d=%22M16.4 15.5H22M19.5 15.5v3%22 stroke=%22%23fff%22 stroke-width=%222.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://usekeyshift.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://usekeyshift.dev; form-action 'none'; base-uri 'none'">
 <meta property="og:title" content="KeyShift: AI key exposure scanner">
 <meta property="og:description" content="Paste a .env and see which AI keys are exposed. Runs in your browser, sends nothing.">
-<meta property="og:image" content="https://usekeyshift.com/og.png">
-<meta property="og:url" content="https://usekeyshift.com/">
+<meta property="og:image" content="https://usekeyshift.dev/og.png">
+<meta property="og:url" content="https://usekeyshift.dev/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Find every AI provider key you run, see what is exposed, and rotate on schedule. The scanner runs entirely in your browser.">
 <style>
@@ -647,7 +647,7 @@ keyshift 0.1.0: looked at 14 files, found 4 secrets.
       <div><h5>Legal</h5><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
       <div><h5>Account</h5><a href="/sign-in">Sign in</a><a href="/sign-up">Create account</a></div>
     </div>
-    <div class="legal"><span>© 2026 KeyShift</span><span>usekeyshift.com</span></div>
+    <div class="legal"><span>© 2026 KeyShift</span><span>usekeyshift.dev</span></div>
   </div>
 </footer>
 <div class="toast" id="toast" role="status"></div>
@@ -670,9 +670,9 @@ keyshift 0.1.0: looked at 14 files, found 4 secrets.
 </script>
 <script>
 /* ===== CONFIG ===== */
-const CONFIG = { name: "KeyShift", domain: "usekeyshift.com", signupUrl: "/sign-up" };
+const CONFIG = { name: "KeyShift", domain: "usekeyshift.dev", signupUrl: "/sign-up" };
 /* The only address this page may contact (also the CSP's single connect-src), and only on an explicit click or tick. */
-const KS_ORIGIN = "https://usekeyshift.com";
+const KS_ORIGIN = "https://usekeyshift.dev";
 
 /* ===== LOGIC-START (pure; unit-tested) ===== */
 const DETECTORS = [

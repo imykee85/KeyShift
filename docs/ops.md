@@ -12,7 +12,7 @@ Stack: Next.js 16 on Vercel, Clerk (sign-in, teams), Postgres (Supabase or Neon)
 | `CLERK_SECRET_KEY` | Secret | From Clerk → API keys |
 | `KEYSHIFT_SECRET_KEY` | Secret | 32+ random characters; encrypts Slack webhooks. Never change it after launch (saved webhooks would stop opening) |
 | `CRON_SECRET` | Secret | Any long random string; Vercel sends it to the daily job |
-| `NEXT_PUBLIC_APP_URL` | Config | `https://usekeyshift.com` |
+| `NEXT_PUBLIC_APP_URL` | Config | `https://usekeyshift.dev` |
 | `WHOP_API_KEY` | Secret | Whop → Developer → API keys |
 | `WHOP_WEBHOOK_SECRET` | Secret | The `ws_...` secret of the webhook below |
 | `WHOP_PLAN_STARTUP` | Config | The `plan_...` id of the $29/month plan |
@@ -20,14 +20,14 @@ Stack: Next.js 16 on Vercel, Clerk (sign-in, teams), Postgres (Supabase or Neon)
 | `ADMIN_EMAILS` | Config | Your email (comma-separated list); opens `/app/admin` (traction numbers) |
 | `WHOP_COMPANY_ID` | Config | Your `biz_...` id |
 | `RESEND_API_KEY` | Secret | For email alerts |
-| `EMAIL_FROM` | Config | e.g. `Keyshift <alerts@usekeyshift.com>` (a domain verified in Resend) |
+| `EMAIL_FROM` | Config | e.g. `Keyshift <alerts@usekeyshift.dev>` (a domain verified in Resend) |
 
 ## Whop
-Product "Keyshift" with two plans: Startup $29 and Growth $99, both renew monthly. Webhook URL `https://usekeyshift.com/api/webhooks/whop`, events `payment.succeeded`, `membership.activated`, `membership.updated`.
+Product "Keyshift" with two plans: Startup $29 and Growth $99, both renew monthly. Webhook URL `https://usekeyshift.dev/api/webhooks/whop`, events `payment.succeeded`, `membership.activated`, `membership.updated`.
 A payment carries `metadata.orgId`; renewals are matched by the saved membership id. A membership that becomes canceled, expired or completed returns the workspace to Free.
 
 ## Clerk
-Turn on Organizations (membership optional) so customers can make a team workspace. Paths: sign-in `/sign-in`, sign-up `/sign-up`, after sign-up `/app/scan`. Production instance on `usekeyshift.com` (Clerk shows the DNS records to add).
+Turn on Organizations (membership optional) so customers can make a team workspace. Paths: sign-in `/sign-in`, sign-up `/sign-up`, after sign-up `/app/scan`. Production instance on `usekeyshift.dev` (Clerk shows the DNS records to add).
 
 ## Jobs
 `/api/cron/daily` runs at 13:00 UTC (vercel.json): spike, exposure and rotation-due alerts (each sent once) and the Monday digest. On Vercel Pro change the schedule to hourly (`0 * * * *`); the digest then lands at 09:00 local time.

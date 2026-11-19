@@ -14,7 +14,7 @@ Next is the app: an inventory of fingerprints (never values), rotation schedules
 
 I'd like feedback on the detection rules and on what you'd need before trusting a tool like this.
 
-https://usekeyshift.com
+https://usekeyshift.dev
 
 ## X / Twitter (thread)
 1/ I scanned my own AI startup's keys. Score: [YOUR SCORE]. [attach card]
@@ -25,7 +25,7 @@ https://usekeyshift.com
 
 4/ The page can't phone home. Its security policy blocks every network request. One file, open source, check it yourself.
 
-5/ Free: usekeyshift.com. The app (rotation reminders, spend spike alerts, incident mode) is next. Waitlist on the site.
+5/ Free: usekeyshift.dev. The app (rotation reminders, spend spike alerts, incident mode) is next. Waitlist on the site.
 
 ## Reddit (r/SaaS, r/SideProject, r/nextjs, r/LocalLLaMA where allowed)
 **Title:** I built a free scanner that shows which of your AI API keys are exposed. It runs fully in your browser.

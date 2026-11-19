@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://usekeyshift.com/sitemap.xml
+Sitemap: https://usekeyshift.dev/sitemap.xml

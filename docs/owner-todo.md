@@ -5,26 +5,26 @@ Updated 2026-11-13. Remove an item the moment it is done.
 ## Launch checklist, in order
 
 **A. Domain and sign-in (blocks everything else)**
-1. Vercel → Keyshift → Settings → Domains: add `usekeyshift.com` and `www`. Copy the DNS records it shows into GoDaddy. Send Claude a screenshot of the Domains screen before you change GoDaddy.
-2. Clerk: create the **production** instance for usekeyshift.com (Clerk shows its DNS records). Turn on Organizations (membership optional). Copy the new publishable and secret keys into Vercel for Production only (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` Config, `CLERK_SECRET_KEY` Secret). Then open `/api/health` on usekeyshift.com and check the Clerk line says "ok".
-3. Sign up with a new account on usekeyshift.com and sign in with Google and GitHub.
+1. Vercel → Keyshift → Settings → Domains: add `usekeyshift.dev` and `www`. Copy the DNS records it shows into GoDaddy. Send Claude a screenshot of the Domains screen before you change GoDaddy.
+2. Clerk: create the **production** instance for usekeyshift.dev (Clerk shows its DNS records). Turn on Organizations (membership optional). Copy the new publishable and secret keys into Vercel for Production only (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` Config, `CLERK_SECRET_KEY` Secret). Then open `/api/health` on usekeyshift.dev and check the Clerk line says "ok".
+3. Sign up with a new account on usekeyshift.dev and sign in with Google and GitHub.
 
 **B. Hosting**
 4. Vercel → Settings → Plan: upgrade the team to Pro. Hobby is for non-commercial use only. Do this before step 8.
 
 **C. Payments (Whop)**
 5. Create the Whop API key for the KeyShift business → `WHOP_API_KEY` (Secret).
-6. Register the webhook `https://usekeyshift.com/api/webhooks/whop` (use the preview address until step 1 is done). Events: `payment.succeeded`, `membership.activated`, `membership.updated`. Copy its `ws_` secret → `WHOP_WEBHOOK_SECRET` (Secret).
+6. Register the webhook `https://usekeyshift.dev/api/webhooks/whop` (use the preview address until step 1 is done). Events: `payment.succeeded`, `membership.activated`, `membership.updated`. Copy its `ws_` secret → `WHOP_WEBHOOK_SECRET` (Secret).
 7. Set `WHOP_PLAN_STARTUP` = `plan_NJ58K0OssXeKL` (Config), `WHOP_PLAN_GROWTH` = `plan_6Jl9qe6XLTmix` (Config), `WHOP_COMPANY_ID` = your `biz_...` id (Config). Confirm the plan prices in Whop are $29 and $99.
 8. Test: one real purchase on Startup with your own card, then a cancel. Check the plan turns on and off in the app.
 
 **D. Email (Resend)**
-9. Resend: add `usekeyshift.com`, add its DNS records in GoDaddy, wait for verified.
-10. Create the API key → `RESEND_API_KEY` (Secret). Set `EMAIL_FROM` = `KeyShift <alerts@usekeyshift.com>` (Config).
-11. Make `hello@`, `privacy@` and `security@usekeyshift.com` reach you (Cloudflare Email Routing or Google Workspace).
+9. Resend: add `usekeyshift.dev`, add its DNS records in GoDaddy, wait for verified.
+10. Create the API key → `RESEND_API_KEY` (Secret). Set `EMAIL_FROM` = `KeyShift <alerts@usekeyshift.dev>` (Config).
+11. Make `hello@`, `privacy@` and `security@usekeyshift.dev` reach you (Cloudflare Email Routing or Google Workspace).
 
 **E. Settings**
-12. `NEXT_PUBLIC_APP_URL` = `https://usekeyshift.com` (Config).
+12. `NEXT_PUBLIC_APP_URL` = `https://usekeyshift.dev` (Config).
 13. `ADMIN_EMAILS` = your email (Config). Opens `/app/admin`.
 14. Check `/api/health` shows every setting as "set" (except optional ones).
 

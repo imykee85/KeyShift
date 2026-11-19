@@ -45,13 +45,13 @@ for (const width of [1440, 390]) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const seen = [];
   page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) seen.push({ url: r.url(), method: r.method(), body: r.postData(), headers: r.headers() }); });
-  await page.route('https://usekeyshift.com/**', (route) => {
+  await page.route('https://usekeyshift.dev/**', (route) => {
     const p = new URL(route.request().url()).pathname, pre = p.split('/').pop();
     if (p.startsWith('/api/leak/v1/range/')) return route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: (pre === leaked.slice(0, 5) ? leaked.slice(5) + '\n' : '') + 'ab'.repeat(29) + 'a\n' });
     return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
   });
   await page.goto(url('scanner'));
-  check((await page.$eval('meta[http-equiv="Content-Security-Policy"]', (m) => /connect-src ([^;]+);/.exec(m.content)[1].trim())) === 'https://usekeyshift.com', 'CSP allows exactly one connect-src origin');
+  check((await page.$eval('meta[http-equiv="Content-Security-Policy"]', (m) => /connect-src ([^;]+);/.exec(m.content)[1].trim())) === 'https://usekeyshift.dev', 'CSP allows exactly one connect-src origin');
   await page.fill('#src', text); await page.click('#scanBtn'); await page.waitForTimeout(500);
   check((await page.textContent('#blastLine')).includes('4 AI keys, 1 other secret'), 'blast line says 4 AI keys, 1 other secret');
   check(seen.length === 0, `zero requests after a scan, before any click (${seen.length})`);
@@ -59,7 +59,7 @@ for (const width of [1440, 390]) {
   const card = await page.$eval('#cardImg', (i) => i.src.length);
   check(card > 1000, 'blast-radius share card drawn');
   await page.click('#leakBtn'); await page.waitForTimeout(800);
-  check(seen.length === 5 && seen.every((r) => r.method === 'GET' && /^https:\/\/usekeyshift\.com\/api\/leak\/v1\/range\/[0-9a-f]{5}$/.test(r.url) && !r.body && !r.headers.cookie), `leak check: ${seen.length} GETs, path = 5 hex chars only, no body, no query, no cookie`);
+  check(seen.length === 5 && seen.every((r) => r.method === 'GET' && /^https:\/\/usekeyshift\.dev\/api\/leak\/v1\/range\/[0-9a-f]{5}$/.test(r.url) && !r.body && !r.headers.cookie), `leak check: ${seen.length} GETs, path = 5 hex chars only, no body, no query, no cookie`);
   check(seen.every((r) => !keys.some((k) => r.url.includes(k) || JSON.stringify(r.headers).includes(k))), 'no key material in any request');
   check((await page.textContent('#leakOut')).includes('1 key appears in a list of publicly exposed keys'), 'the leaked fixture key is found');
   await page.fill('#src', `OPENAI_API_KEY=sk-proj-${fx('Zz0Yy9', 40)}`); await page.click('#scanBtn'); await page.waitForTimeout(300); await page.click('#leakBtn'); await page.waitForTimeout(500);

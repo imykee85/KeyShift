@@ -7,7 +7,7 @@ import { sendEmail, sendSlack } from "./notify";
 import { digestText } from "./core/messages";
 import { itemsFor, spikeText } from "./core/items";
 
-const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.com";
+const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.dev";
 
 /** Local weekday and hour in the workspace's time zone. */
 function localNow(tz: string, now: Date) {

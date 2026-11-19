@@ -2,10 +2,10 @@
 
 Keyshift's rule: no usable key value is ever stored, logged, sent or put in a URL by Keyshift.
 
-## The public scanner (usekeyshift.com)
+## The public scanner (usekeyshift.dev)
 - One HTML file. No outside scripts, fonts, images or analytics.
 - Scanning happens in your tab. Each value is hashed (SHA-256) and the value is dropped; the page keeps provider, fingerprint, format prefix, last 4 characters, variable name and line.
-- Its Content-Security-Policy allows network connections to exactly one origin, `https://usekeyshift.com`, and the page uses it in two places only, both opt-in:
+- Its Content-Security-Policy allows network connections to exactly one origin, `https://usekeyshift.dev`, and the page uses it in two places only, both opt-in:
   - **Check against known leaks** (button): one `GET /api/leak/v1/range/<5 hex characters>` per unique key. No body, no query string, no cookies. The server answers every stored hash suffix for that prefix plus random decoys; the comparison happens in your tab. A request reveals 5 hex characters of a hash, shared by roughly 1 in a million possible hashes.
   - **Help us count scans** (checkbox, off by default): `POST /api/metrics/scan` with the body `1`.
 

@@ -10,7 +10,7 @@ import { HOSTS } from "./core/playbook";
 import { PROVIDERS } from "./core/detect";
 import { blastRadius, evidenceFor, needsCleanBuild, prioritise, rankOf, SOURCE_KINDS, statusUpdate, type Evidence, type SourceKind } from "./core/incident";
 
-const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.com";
+const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.dev";
 const HOST_LABELS = Object.fromEntries(Object.entries(HOSTS).map(([id, h]) => [id, h.label]));
 
 export interface DeclareInput { kind?: unknown; name?: unknown; version?: unknown; windowStart?: unknown; windowEnd?: unknown; statementUrl?: unknown; vendorConfirmed?: unknown; runtimes?: unknown; keyIds?: unknown; notes?: unknown }
