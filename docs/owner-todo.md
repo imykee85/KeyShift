@@ -5,7 +5,7 @@ Updated 2026-11-13. Remove an item the moment it is done.
 ## Launch checklist, in order
 
 **A. Domain and sign-in (blocks everything else)**
-1. Vercel → Keyshift → Settings → Domains: add `usekeyshift.dev` and `www`. Copy the DNS records it shows into GoDaddy. Send Claude a screenshot of the Domains screen before you change GoDaddy.
+1. ~~Domain~~ done: `usekeyshift.dev` was bought in Vercel, so its DNS lives in Vercel (Domains → usekeyshift.dev → DNS Records). Check it is attached to the KeyShift project (Settings → Domains shows it as Valid).
 2. Clerk: create the **production** instance for usekeyshift.dev (Clerk shows its DNS records). Turn on Organizations (membership optional). Copy the new publishable and secret keys into Vercel for Production only (`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` Config, `CLERK_SECRET_KEY` Secret). Then open `/api/health` on usekeyshift.dev and check the Clerk line says "ok".
 3. Sign up with a new account on usekeyshift.dev and sign in with Google and GitHub.
 
@@ -19,7 +19,7 @@ Updated 2026-11-13. Remove an item the moment it is done.
 8. Test: one real purchase on Startup with your own card, then a cancel. Check the plan turns on and off in the app.
 
 **D. Email (Resend)**
-9. Resend: add `usekeyshift.dev`, add its DNS records in GoDaddy, wait for verified.
+9. Resend: add `usekeyshift.dev`, add its DNS records in Vercel (Domains → usekeyshift.dev → DNS Records), wait for verified.
 10. Create the API key → `RESEND_API_KEY` (Secret). Set `EMAIL_FROM` = `KeyShift <alerts@usekeyshift.dev>` (Config).
 11. Make `hello@`, `privacy@` and `security@usekeyshift.dev` reach you (Cloudflare Email Routing or Google Workspace).
 
