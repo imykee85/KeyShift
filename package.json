@@ -13,10 +13,10 @@
     "postinstall": "prisma generate"
   },
   "dependencies": {
-    "@clerk/nextjs": "6.39.7",
+    "@clerk/nextjs": "^6.39.9",
     "@prisma/client": "5.22.0",
     "@whop/sdk": "2.1.0",
-    "next": "16.4.2",
+    "next": "^16.4.6",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
