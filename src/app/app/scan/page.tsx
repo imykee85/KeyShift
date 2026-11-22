@@ -4,6 +4,7 @@ import Link from "next/link";
 import { scanText, overallScore, levelOf, PROVIDERS, type Finding } from "@/lib/core/detect";
 import { HOSTS } from "@/lib/core/playbook";
 import { api, ApiError, ErrorNote, RiskPill, sha256Hex, useToast } from "@/components/ui";
+import GithubScan from "@/components/scan/GithubScan";
 
 const MAX = 2 * 1024 * 1024;
 
@@ -54,6 +55,7 @@ export default function Scan() {
   return (
     <>
       <div className="head"><div><h1>Scan</h1><p>Runs entirely in this tab. The raw values never leave it; only fingerprints are added to your inventory.</p></div></div>
+      <GithubScan />
       <section className="panel" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); files(e.dataTransfer.files); }}>
         <div className="panel-h">
           <span className="label">Paste or drop files (2 MB each)</span>
