@@ -191,6 +191,11 @@ input[type=email]{font:16px var(--f-body);padding:13px 14px;border:1px solid var
 <li><b>Payments:</b> handled by Whop. We never see card numbers; we keep only the plan and membership reference.</li>
 <li><b>Email alerts:</b> sent through Resend to the address you set.</li>
 <li><b>Deleting:</b> removing a key deletes its record, locations, spend and log. To delete your workspace and account, email us.</li></ul>
+<h2>GitHub repo scan</h2>
+<ul><li><b>Read-only.</b> You install the KeyShift GitHub App and choose which repositories it may read. It asks GitHub only for read access to repository contents. It cannot write, merge or change anything.</li>
+<li><b>What is read:</b> the current files of the repository you pick, skipping dependency folders, lock files and images. Git history is not read.</li>
+<li><b>What is kept:</b> for each key found, the provider, a one-way fingerprint, the last 4 characters, and the file path and line number. Source text is held in memory only while it is scanned and then dropped. It is never written to our database, logs or storage.</li>
+<li><b>Disconnecting:</b> you can remove the connection in GitHub (Settings, Applications) at any time. Removing it stops all future scans. Findings already saved stay until you delete them.</li></ul>
 <h2>Hosting</h2>
 <p>The site is served as static files. Our host (Vercel) and database host may keep standard request logs (time, page, IP address) for security for a short period; scan contents never reach them because the scanner sends nothing.</p>
 <h2>Contact</h2><p>Questions or deletion requests: <span class="mono">privacy@usekeyshift.dev</span></p></main>
