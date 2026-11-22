@@ -11,6 +11,7 @@ datasource db {
 }
 
 model Org {
+  githubInstalls GithubInstall[]
   id                  String    @id
   name                String    @default("My workspace")
   plan                String    @default("free") // free | startup
@@ -234,4 +235,15 @@ model ScanCount {
   day DateTime @id @db.Date
   n   Int      @default(0)
   @@map("scan_counts")
+}
+
+model GithubInstall {
+  id             String   @id @default(cuid())
+  orgId          String   @map("org_id")
+  org            Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  installationId String   @map("installation_id")
+  account        String
+  createdAt      DateTime @default(now()) @map("created_at")
+  @@unique([orgId, installationId])
+  @@map("github_installs")
 }
