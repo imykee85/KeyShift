@@ -61,10 +61,6 @@ export default function Overview() {
           <div className="big">{worstCaseText(wc)}</div>
           <p>A cap at the provider is the only control that limits loss once a key leaks. Set or declare one on each key.</p>
         </div>
-        <svg className="hills" viewBox="0 0 800 68" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 40 C140 6 280 10 420 34 C560 58 680 18 800 30 L800 68 L0 68Z" style={{ fill: "var(--hill-a)" }} />
-          <path d="M0 54 C160 30 320 34 480 50 C620 64 720 40 800 48 L800 68 L0 68Z" style={{ fill: "var(--hill-c)" }} />
-        </svg>
       </section>
       <div className="stats">
         <div className="stat"><span className="label">Tracked</span><b>{keys.length}</b></div>
