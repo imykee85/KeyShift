@@ -10,5 +10,5 @@ export default enabled
   : () => NextResponse.next();
 
 export const config = {
-  matcher: ["/((?!_next|[^?]*\\.(?:html?|css|m?js(?!on)|png|svg|ico|txt|xml|webmanifest)).*)", "/(api|trpc)(.*)"],
+  matcher: ["/((?!_next|[^?]*\\.(?:html?|css|m?js(?!on)|png|svg|ico|webp|jpe?g|txt|xml|webmanifest)).*)", "/(api|trpc)(.*)"],
 };
