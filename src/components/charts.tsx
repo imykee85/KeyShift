@@ -54,7 +54,7 @@ export function HBars({ rows, empty = "Nothing to show yet." }: { rows: { label:
 }
 
 /** Area line over a list of numbers; the last point is marked. */
-export function Area({ points, height = 120, marker = "var(--ink)" }: { points: number[]; height?: number; marker?: string }) {
+export function Area({ points, height = 120, marker = "var(--accent)" }: { points: number[]; height?: number; marker?: string }) {
   const w = 300, h = 90, pad = 6;
   const max = Math.max(1e-9, ...points), n = Math.max(1, points.length - 1);
   const xy = points.map((p, i) => [pad + (i / n) * (w - pad * 2), h - pad - (p / max) * (h - pad * 2)] as const);
@@ -62,10 +62,10 @@ export function Area({ points, height = 120, marker = "var(--ink)" }: { points: 
   const last = xy[xy.length - 1];
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="area" style={{ height }} preserveAspectRatio="none" role="img" aria-label="Trend">
-      <defs><linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ink)" stopOpacity=".16" /><stop offset="1" stopColor="var(--ink)" stopOpacity="0" /></linearGradient></defs>
+      <defs><linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity=".28" /><stop offset="1" stopColor="var(--accent)" stopOpacity="0" /></linearGradient></defs>
       <line x1="0" x2={w} y1={h - pad} y2={h - pad} stroke="var(--line)" />
       {xy.length > 1 && <path d={`${line} L${last[0]} ${h} L${xy[0][0]} ${h}Z`} fill="url(#areaFill)" />}
-      {xy.length > 1 && <path d={line} fill="none" stroke="var(--ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
+      {xy.length > 1 && <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
       {last && <circle cx={last[0]} cy={last[1]} r="4" fill={marker} stroke="var(--surface)" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
     </svg>
   );

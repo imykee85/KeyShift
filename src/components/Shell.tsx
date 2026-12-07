@@ -41,7 +41,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <aside className="side">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Link className="brand" href="/app"><Logo />KeyShift</Link><ThemeButton /></div>
           {clerk && <OrganizationSwitcher hidePersonal={false} afterSelectOrganizationUrl="/app" afterCreateOrganizationUrl="/app" afterSelectPersonalUrl="/app" />}
-          <nav className="nav" aria-label="Main">{NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.icon}{n.label}</Link>)}</nav>
+          <div><div className="nav-label">Workspace</div><nav className="nav" aria-label="Main">{NAV.map((n) => <Link key={n.href} href={n.href} aria-current={current(n.href)}><span className="ico">{n.icon}</span>{n.label}</Link>)}</nav></div>
           <div className="who">{clerk && <UserButton showName />}<span className="muted" style={{ fontSize: 12 }}>KeyShift never stores a usable key.</span></div>
         </aside>
         <div style={{ minWidth: 0 }}>

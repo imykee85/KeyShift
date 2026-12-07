@@ -55,11 +55,15 @@ export default function Overview() {
       </div>
       {me && me.openIncidents > 0 && <div className="notice err"><span><b>{me.openIncidents} open incident{me.openIncidents === 1 ? "" : "s"}.</b> Keys in the blast radius are waiting to be rotated.</span><Link className="btn primary small" href="/app/incident">Open the checklist</Link></div>}
       <section className="dash-hero">
-        <Ring value={avg} color={levelColor(avgLevel)} label={avg} sub={avgLevel} />
+        <Ring value={avg} color={levelColor(avgLevel)} label={avg} sub={`${avgLevel} · avg risk`} size={140} />
         <div>
           <span className="eyebrow">Worst-case loss if every AI key leaked</span>
           <div className="big">{worstCaseText(wc)}</div>
           <p>A cap at the provider is the only control that limits loss once a key leaks. Set or declare one on each key.</p>
+        </div>
+        <div className="side-stats">
+          <div><span>AI spend, 30 days</span><b>{fmtUsd(spend)}</b></div>
+          <div><span>Keys tracked</span><b>{keys.length}</b></div>
         </div>
       </section>
       <div className="stats">
@@ -72,8 +76,8 @@ export default function Overview() {
       <div className="dash-cards">
         <section className="cc"><h3>Risk mix</h3><div className="sub">Keys by health</div><Donut parts={levels} total={keys.length} centre={keys.length} /></section>
         <section className="cc"><h3>Keys by provider</h3><div className="sub">Top providers in your inventory</div><HBars rows={providerRows} /></section>
-        <section className="cc"><h3>AI spend, 30 days</h3><div className="sub">{fmtUsd(spend)} in total</div><Area points={trend} marker={spikes ? "var(--crit)" : "var(--ink)"} /></section>
-        <section className="cc"><h3>Rotation</h3><div className="sub">What needs doing this week</div><StackBar parts={[{ label: "On schedule", value: Math.max(0, ok), color: "var(--ok)" }, { label: "Due in 7 days", value: soon, color: "var(--warn)" }, { label: "Overdue", value: overdue, color: "var(--crit)" }]} /></section>
+        <section className="cc wide"><h3>AI spend, 30 days</h3><div className="sub">{fmtUsd(spend)} in total</div><Area points={trend} marker={spikes ? "var(--crit)" : "var(--accent)"} /></section>
+        <section className="cc" style={{ gridColumn: "1 / -1" }}><h3>Rotation</h3><div className="sub">What needs doing this week</div><StackBar parts={[{ label: "On schedule", value: Math.max(0, ok), color: "var(--ok)" }, { label: "Due in 7 days", value: soon, color: "var(--warn)" }, { label: "Overdue", value: overdue, color: "var(--crit)" }]} /></section>
       </div>
       <div className="grid2">
         <section className="panel">
