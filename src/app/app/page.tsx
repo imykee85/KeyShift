@@ -66,7 +66,7 @@ export default function Overview() {
       <KeyField seed={worst.fingerprint} tail={worst.last4} hot={hot}>
         <h1>{headline}</h1>
         <div className="grow">
-          <div><div className="iname">{worst.label} …{worst.last4}</div><p>{worst.risk.score >= 30 ? (worst.risk.reasons.find((r) => /still works|browser|repo|git|code|spik|spend jump/i.test(r)) ?? worst.risk.reasons[0]) : `${worst.providerName}. Nothing to fix right now.`}</p></div>
+          <div><div className="iname">{worst.label}{worst.last4 ? ` …${worst.last4}` : ""}</div><p>{worst.risk.score >= 30 ? (worst.risk.reasons.find((r) => /still works|browser|repo|git|code|spik|spend jump/i.test(r)) ?? worst.risk.reasons[0]) : `${worst.providerName}. Nothing to fix right now.`}</p></div>
           <div className="row-btns"><Link className="btn primary" href={`/app/keys/${worst.id}`}>{worst.risk.score >= 30 ? "Fix this one first" : "Open this key"}</Link><Link className="btn" href="/app/scan">Scan</Link></div>
         </div>
       </KeyField>

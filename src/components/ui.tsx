@@ -68,7 +68,7 @@ export function Sparkline({ series, spike, width = 96, height = 26 }: { series: 
 }
 
 export const fmtUsd = (n: number) => "$" + (n >= 1000 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2));
-export const masked = (k: { prefix: string | null; last4: string }) => `${k.prefix ?? ""}…${k.last4}`;
+export const masked = (k: { prefix: string | null; last4: string }) => (k.last4 ? `${k.prefix ?? ""}…${k.last4}` : "value not readable");
 
 export async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; }

@@ -28,6 +28,10 @@ Updated 2026-12-23. Remove an item the moment it is done.
 - GitHub → Settings → Developer settings → GitHub Apps → KeyShift: Webhook Active, URL `https://www.usekeyshift.dev/api/webhooks/github`, the same secret, event **Push**. Until then repos are checked once a day.
 - Same page: the callback URL list must include `https://usekeyshift.dev/api/github/callback` (needed when someone connects GitHub).
 
+**E1. Vercel connection** (Vercel → team → Integrations → Integrations Console → Create)
+- Redirect URL `https://usekeyshift.dev/api/vercel/callback`; API scopes: Projects **Read**, Global Project Environment Variables **Read**, everything else None.
+- Then in Vercel env vars: `KS_VERCEL_SLUG` (Config), `KS_VERCEL_CLIENT_ID` (Config), `KS_VERCEL_CLIENT_SECRET` (Secret).
+
 **E. Settings**
 12. `NEXT_PUBLIC_APP_URL` = `https://usekeyshift.dev` (Config).
 13. `ADMIN_EMAILS` = your email (Config). Opens `/app/admin`.

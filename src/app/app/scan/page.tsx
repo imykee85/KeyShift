@@ -7,6 +7,7 @@ import type { Me } from "@/lib/types";
 import { api, ApiError, ErrorNote, RiskPill, sha256Hex, useApi, useToast } from "@/components/ui";
 import { KeyGlyph } from "@/components/KeyArt";
 import GithubScan from "@/components/scan/GithubScan";
+import VercelScan from "@/components/scan/VercelScan";
 
 const MAX = 2 * 1024 * 1024;
 
@@ -127,6 +128,7 @@ export default function Scan() {
         </section>
       )}
       <GithubScan />
+      <VercelScan />
     </>
   );
 }

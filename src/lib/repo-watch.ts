@@ -24,7 +24,7 @@ const worstFirst = (a: Finding, b: Finding) => exposureScore(b) - exposureScore(
 export interface TrackResult { repo: string; files: number; commits: number; complete: boolean; notes: string[]; private: boolean; total: number; locked: number; added: number; keys: { id: string; fingerprint: string }[]; findings: Finding[]; liveCheck: boolean }
 
 /** Values that were already replaced are dead, and findings the person removed stay removed. */
-async function settled(orgId: string) {
+export async function settled(orgId: string) {
   const [old, ignored] = await Promise.all([
     db.rotation.findMany({ where: { key: { orgId }, oldFingerprint: { not: null } }, select: { oldFingerprint: true } }),
     db.ignoredKey.findMany({ where: { orgId }, select: { fingerprint: true } }),

@@ -16,6 +16,9 @@ Stack: Next.js 16 on Vercel, Clerk (sign-in, teams), Postgres (Supabase or Neon)
 | `WHOP_API_KEY` | Secret | Whop → Developer → API keys |
 | `WHOP_WEBHOOK_SECRET` | Secret | The `ws_...` secret of the webhook below |
 | `GITHUB_WEBHOOK_SECRET` | Secret | Turns on repo checks on every push (without it: once a day) |
+| `KS_VERCEL_SLUG` | Config | The Vercel integration's URL slug: turns on "Connect Vercel" |
+| `KS_VERCEL_CLIENT_ID` | Config | Its client id |
+| `KS_VERCEL_CLIENT_SECRET` | Secret | Its client secret |
 | `GITHUB_APP_CLIENT_ID` | Config | The GitHub App's client id: GitHub confirms who owns a connection |
 | `GITHUB_APP_CLIENT_SECRET` | Secret | Its client secret |
 | `WHOP_PLAN_STARTUP` | Config | The `plan_...` id of the $19/month plan |

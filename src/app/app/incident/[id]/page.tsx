@@ -1,7 +1,7 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { api, ApiError, copyText, ErrorNote, useApi, useToast } from "@/components/ui";
+import { api, ApiError, copyText, ErrorNote, useApi, useToast, masked } from "@/components/ui";
 import { KeyGlyph } from "@/components/KeyArt";
 import { BEYOND_KEYS, EVIDENCE_HELP, EVIDENCE_LABEL, SOURCE_KINDS, type Evidence, type SourceKind } from "@/lib/core/incident";
 
@@ -63,7 +63,7 @@ export default function IncidentPage({ params }: { params: Promise<{ id: string 
                   <KeyGlyph seed={r.fingerprint} />
                   <div style={{ minWidth: 0, display: "grid", gap: 6 }}>
                     <div><Link href={`/app/keys/${r.keyId}`} className="iname" style={{ textDecoration: "none" }}>{r.label}</Link>
-                      <div className="imeta"><span>{r.provider}</span><span className="mono">{(r.prefix ?? "") + "…" + r.last4}</span>{r.otherHosts.length > 0 && <span className="pill warn">{i.sourceKind === "host" ? `also on ${r.otherHosts.join(", ")}: update there before revoking` : `lives on ${r.otherHosts.join(", ")}: update every one`}</span>}{r.exposed && <span className="pill crit">in browser or code</span>}</div></div>
+                      <div className="imeta"><span>{r.provider}</span><span className="mono">{masked(r)}</span>{r.otherHosts.length > 0 && <span className="pill warn">{i.sourceKind === "host" ? `also on ${r.otherHosts.join(", ")}: update there before revoking` : `lives on ${r.otherHosts.join(", ")}: update every one`}</span>}{r.exposed && <span className="pill crit">in browser or code</span>}</div></div>
                     {r.evidence === "rotated_after" && r.state === "to_rotate" && open && <label className="check"><input type="checkbox" onChange={() => send({ keys: [{ keyId: r.keyId, action: "confirm_revoked" }] }, "Old key confirmed revoked.")} />Confirm the old key was revoked at the provider</label>}
                     {r.state === "to_rotate" && open && <div className="row-btns" style={{ flexWrap: "nowrap" }}><input value={reasons[r.keyId] ?? ""} onChange={(e) => setReasons({ ...reasons, [r.keyId]: e.target.value })} placeholder="Accept the risk: one-line reason" maxLength={200} style={{ fontSize: 16.5, padding: "7px 10px" }} /><button className="small" disabled={!reasons[r.keyId]?.trim()} onClick={() => send({ keys: [{ keyId: r.keyId, action: "accept", reason: reasons[r.keyId] }] }, "Recorded as accepted risk.")}>Accept</button></div>}
                     {r.state === "accepted_risk" && <span className="muted" style={{ fontSize: 16.5 }}>Accepted: {r.reason} {open && <button className="small" onClick={() => send({ keys: [{ keyId: r.keyId, action: "reopen" }] })}>Undo</button>}</span>}

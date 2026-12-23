@@ -12,6 +12,7 @@ datasource db {
 
 model Org {
   githubInstalls GithubInstall[]
+  vercelInstalls VercelInstall[]
   watchedRepos WatchedRepo[]
   ignoredKeys IgnoredKey[]
   id                  String    @id
@@ -246,6 +247,18 @@ model ScanCount {
   day DateTime @id @db.Date
   n   Int      @default(0)
   @@map("scan_counts")
+}
+
+model VercelInstall {
+  id             String    @id @default(cuid())
+  orgId          String    @map("org_id")
+  org            Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  installationId String    @map("installation_id")
+  teamId         String?   @map("team_id")
+  checkedAt      DateTime? @map("checked_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  @@unique([orgId, installationId])
+  @@map("vercel_installs")
 }
 
 model GithubInstall {

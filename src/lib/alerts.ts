@@ -37,12 +37,12 @@ export async function runOrg(orgId: string, now = new Date(), o: { digest?: bool
 
   for (const k of keys) {
     const fire: { kind: string; severity: string; dedupe: string; text: string }[] = [];
-    if (paid && k.activeSpike) fire.push({ kind: "spend_spike", severity: "critical", dedupe: `spike:${k.id}:${today}`, text: `🔴 Spend spike: ${k.label} (…${k.last4}) ${spikeText(k)}` });
+    if (paid && k.activeSpike) fire.push({ kind: "spend_spike", severity: "critical", dedupe: `spike:${k.id}:${today}`, text: `🔴 Spend spike: ${k.label} ${k.last4 ? `(…${k.last4})` : "(in Vercel)"} ${spikeText(k)}` });
     const why = exposureText(k);
-    if (why) fire.push({ kind: "exposure", severity: "critical", dedupe: `exposure:${k.id}${k.lastRotatedAt ? `:${k.lastRotatedAt}` : ""}${k.publicRepo ? ":public" : ""}${k.live === "live" ? ":live" : ""}`, text: `🔴 ${k.label} (…${k.last4}) ${why}${k.live === "live" ? ` We tested it and it still works at ${k.providerName}.` : ""}` });
+    if (why) fire.push({ kind: "exposure", severity: "critical", dedupe: `exposure:${k.id}${k.lastRotatedAt ? `:${k.lastRotatedAt}` : ""}${k.publicRepo ? ":public" : ""}${k.live === "live" ? ":live" : ""}`, text: `🔴 ${k.label} ${k.last4 ? `(…${k.last4})` : "(in Vercel)"} ${why}${k.live === "live" ? ` We tested it and it still works at ${k.providerName}.` : ""}` });
     // No rotation date on record: count from the day it was added, so it still gets a reminder.
-    if (!k.lastRotatedAt && daysBetweenDates(k.createdAt, now) >= k.rotationDays) fire.push({ kind: "rotation_due", severity: "warn", dedupe: `due:${k.id}:never`, text: `🟡 ${k.label} (…${k.last4}) has been tracked for ${daysBetweenDates(k.createdAt, now)} days with no rotation on record (${k.rotationDays}-day policy).` });
-    if (k.risk.dueInDays !== null && k.risk.dueInDays <= 0) fire.push({ kind: "rotation_due", severity: k.risk.dueInDays < 0 ? "warn" : "info", dedupe: `due:${k.id}:${k.lastRotatedAt}`, text: `🟡 ${k.label} (…${k.last4}) is due for rotation (${k.rotationDays}-day policy).` });
+    if (!k.lastRotatedAt && daysBetweenDates(k.createdAt, now) >= k.rotationDays) fire.push({ kind: "rotation_due", severity: "warn", dedupe: `due:${k.id}:never`, text: `🟡 ${k.label} ${k.last4 ? `(…${k.last4})` : "(in Vercel)"} has been tracked for ${daysBetweenDates(k.createdAt, now)} days with no rotation on record (${k.rotationDays}-day policy).` });
+    if (k.risk.dueInDays !== null && k.risk.dueInDays <= 0) fire.push({ kind: "rotation_due", severity: k.risk.dueInDays < 0 ? "warn" : "info", dedupe: `due:${k.id}:${k.lastRotatedAt}`, text: `🟡 ${k.label} ${k.last4 ? `(…${k.last4})` : "(in Vercel)"} is due for rotation (${k.rotationDays}-day policy).` });
     for (const f of fire) {
       const created = await db.alert.createMany({ data: [{ orgId, keyId: k.id, kind: f.kind, severity: f.severity, dedupe: f.dedupe, payload: { text: f.text } }], skipDuplicates: true });
       if (!created.count) continue;
