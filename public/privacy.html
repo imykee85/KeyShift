@@ -186,7 +186,7 @@ input[type=email]{font:16px var(--f-body);padding:13px 14px;border:1px solid var
 <h2>Your account and the app</h2>
 <ul><li><b>Account:</b> your name and email, held by our sign-in provider (Clerk).</li>
 <li><b>Per key we store only:</b> provider, a one-way fingerprint, the format prefix (like <span class="mono">sk-proj</span>), the last 4 characters, the variable name, where it lives (host and project), owner name, rotation dates and policy, playbook progress, and daily dollar amounts you add or your runner sends.</li>
-<li><b>Never stored:</b> any key value, and any provider admin key. The in-app scanner hashes in your browser exactly like the public one; our server also refuses any submitted field that looks like a live secret.</li>
+<li><b>Never stored:</b> any key value, and any provider admin key. The in-app scanner hashes in your browser exactly like the public one, and sends values only if you tick the live key check for that scan; our server also refuses any submitted field that looks like a live secret.</li>
 <li><b>Slack:</b> the incoming webhook address you paste is encrypted at rest and used only to send your alerts.</li>
 <li><b>Payments:</b> handled by Whop. We never see card numbers; we keep only the plan and membership reference.</li>
 <li><b>Email alerts:</b> sent through Resend to the address you set.</li>
@@ -195,7 +195,7 @@ input[type=email]{font:16px var(--f-body);padding:13px 14px;border:1px solid var
 <ul><li><b>Read-only.</b> You install the KeyShift GitHub App and choose which repositories it may read. It asks GitHub only for read access to repository contents. It cannot write, merge or change anything.</li>
 <li><b>What is read:</b> the files of the repository you pick and the lines added in its recent commits, skipping dependency folders, lock files and images. We check it again when you push and once a day, until you press Stop or remove the connection.</li>
 <li><b>What is kept:</b> for each key found, the provider, a one-way fingerprint, the last 4 characters, the variable name, the file path, and the commit and date it was added. Source text is held in memory only while it is scanned and then dropped. It is never written to our database, logs or storage.</li>
-<li><b>Disconnecting:</b> you can remove the connection in GitHub (Settings, Applications) at any time. Removing it stops all future scans. Findings already saved stay until you delete them.</li></ul>
+<li><b>Live key check (off until you turn it on):</b> tests whether a found key still works. The key is held in memory for one free, read-only call to the provider that issued it, then dropped. It is never stored, logged or sent to anyone else. We keep only the answer (works or not) and the time. The provider may log the call. For a pasted file you tick the box for that one scan; for repos a workspace admin turns it on in Settings.</li> <li><b>Disconnecting:</b> you can remove the connection in GitHub (Settings, Applications) at any time. Removing it stops all future scans. Findings already saved stay until you delete them.</li></ul>
 <h2>Hosting</h2>
 <p>The site is served as static files. Our host (Vercel) and database host may keep standard request logs (time, page, IP address) for security for a short period; scan contents never reach them because the scanner sends nothing.</p>
 <h2>Contact</h2><p>Questions or deletion requests: <span class="mono">privacy@usekeyshift.dev</span></p></main>

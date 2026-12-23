@@ -10,6 +10,7 @@ import { HOSTS } from "@/lib/core/playbook";
 type Filter = "ai" | "attention" | "other" | "all";
 
 function rotation(k: KeyView) {
+  if (k.live === "dead") return <span className="muted">not needed</span>;
   if (k.risk.dueInDays === null) return <span className="pill warn">no date</span>;
   if (k.risk.dueInDays < 0) return <span className="pill crit">{-k.risk.dueInDays}d overdue</span>;
   if (k.risk.dueInDays <= 1) return <span className="pill warn">due {k.risk.dueInDays === 0 ? "today" : "tomorrow"}</span>;
@@ -42,7 +43,7 @@ export default function Keys() {
               {keys.map((k) => (
                 <tr key={k.id} className={`link ${k.risk.level === "Critical" || k.public || k.publicRepo ? "is-hot" : ""}`} onClick={() => router.push(`/app/keys/${k.id}`)}>
                   <td><KeyGlyph seed={k.fingerprint} /><div><Link href={`/app/keys/${k.id}`} className="iname" style={{ textDecoration: "none" }}>{k.label}</Link><div className="imeta"><span>{k.providerName}</span><span className="mono">{masked(k)}</span></div></div></td>
-                  <td>{k.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}{k.public && <> <span className="pill crit">browser</span></>}{k.openIncidents > 0 && <> <span className="pill crit">incident</span></>}{k.publicRepo ? <> <span className="pill crit">public repo</span></> : k.committed ? <> <span className="pill warn">in git</span></> : k.hardcoded && <> <span className="pill warn">code</span></>}</td>
+                  <td>{k.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}{k.public && <> <span className="pill crit">browser</span></>}{k.live === "live" && (k.public || k.committed || k.hardcoded) && <> <span className="pill crit">still works</span></>}{k.live === "dead" && <> <span className="pill">no longer works</span></>}{k.openIncidents > 0 && <> <span className="pill crit">incident</span></>}{k.publicRepo ? <> <span className="pill crit">public repo</span></> : k.committed ? <> <span className="pill warn">in git</span></> : k.hardcoded && <> <span className="pill warn">code</span></>}</td>
                   <td>{rotation(k)}</td>
                   <td className="num">{k.isAI ? (k.spendAsOf ? fmtUsd(k.spend30) : <span className="muted">no data</span>) : <span className="muted">not an AI key</span>}</td>
                   <td className="trend">{k.isAI ? <Sparkline series={k.series} spike={k.activeSpike} /> : null}</td>

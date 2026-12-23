@@ -2,7 +2,7 @@
 export interface RiskInput {
   lastRotatedAt: Date | null; rotationDays: number; isAI: boolean; cap: "verified" | "declared" | "unknown" | "none";
   public: boolean; hardcoded: boolean; hostCount: number; activeSpike: boolean;
-  agentReadable?: boolean; worldReadable?: boolean; gitTracked?: boolean; publicRepo?: boolean; onlyInHistory?: boolean;
+  agentReadable?: boolean; worldReadable?: boolean; gitTracked?: boolean; publicRepo?: boolean; onlyInHistory?: boolean; live?: "live" | "dead" | null;
 }
 export interface Risk { score: number; level: "Healthy" | "Elevated" | "Critical"; reasons: string[]; dueInDays: number | null }
 
@@ -10,6 +10,7 @@ const DAY = 86_400_000;
 export function daysBetween(a: Date, b: Date) { return Math.floor((Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate()) - Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate())) / DAY); }
 
 export function riskOf(k: RiskInput, today = new Date()): Risk {
+  if (k.live === "dead") return { score: 0, level: "Healthy", reasons: ["Its provider rejects it: this key no longer works"], dueInDays: null };
   let score = 0; const reasons: string[] = []; let dueInDays: number | null = null;
   if (!k.lastRotatedAt) { score += 25; reasons.push("No rotation date on record"); }
   else {
@@ -26,6 +27,7 @@ export function riskOf(k: RiskInput, today = new Date()): Risk {
   if (k.worldReadable) { score += 10; reasons.push("In a world-readable file"); }
   if (k.publicRepo) { score += 60; reasons.push("In a public GitHub repo"); }
   else if (k.gitTracked) { score += 30; reasons.push(k.onlyInHistory ? "Still readable in git history" : "Tracked in git"); }
+  if (k.live === "live" && (k.public || k.hardcoded || k.gitTracked || k.publicRepo)) { score += 25; reasons.unshift("Tested: this exposed key still works"); }
   if (k.activeSpike) { score += 25; reasons.push("Spend spike in the last 2 days"); }
   score = Math.min(100, Math.round(score));
   return { score, level: score >= 60 ? "Critical" : score >= 30 ? "Elevated" : "Healthy", reasons, dueInDays };

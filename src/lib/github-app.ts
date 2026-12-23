@@ -133,7 +133,7 @@ const merge = (into: Map<string, Finding>, found: Finding[]) => {
 };
 
 /** Keys added by these commits (only the added lines are read). */
-async function scanCommits(fullName: string, shas: string[], token: string, until: number, into: Map<string, Finding>) {
+async function scanCommits(fullName: string, shas: string[], token: string, until: number, into: Map<string, Finding>, hash: (v: string) => Promise<string>) {
   let read = 0, unread = 0, late = false, big = 0;
   for (let i = 0; i < shas.length; i += 8) {
     if (Date.now() > until) { late = true; break; }
@@ -150,7 +150,7 @@ async function scanCommits(fullName: string, shas: string[], token: string, unti
           added = Buffer.from(b.content, "base64").toString("utf8");
         }
         if (!added) continue;
-        const found = await scanText(added, `${fullName}:${f.filename}`, sha256);
+        const found = await scanText(added, `${fullName}:${f.filename}`, hash);
         for (const x of found) for (const l of x.locations) { l.inHistory = true; l.line = 0; l.commitSha = sha; l.committedAt = c.commit?.committer?.date; }
         merge(into, found);
       }
@@ -164,8 +164,10 @@ async function scanCommits(fullName: string, shas: string[], token: string, unti
  * scanner, and keeps only fingerprints and locations. A key deleted from the files is still readable in history, so it is still reported.
  * `commits`: only these commits' history (a push); otherwise the latest FIRST_COMMITS. `files: false` skips the current files.
  */
-export async function scanRepo(installationId: string, fullName: string, o: { commits?: string[]; files?: boolean } = {}): Promise<RepoScan> {
+export async function scanRepo(installationId: string, fullName: string, o: { commits?: string[]; files?: boolean; values?: Map<string, string> } = {}): Promise<RepoScan> {
   const until = Date.now() + BUDGET_MS;
+  // Only for the opt-in live check: the caller's map holds values in memory until it has asked the provider, then clears it.
+  const hash = async (v: string) => { const h = await sha256(v); o.values?.set(h, v); return h; };
   const token = await installationToken(installationId);
   const repo = await gh<{ default_branch: string; private: boolean }>(`/repos/${fullName}`, token);
   const empty: RepoScan = { sha: "", private: repo.private, files: 0, commits: 0, complete: true, filesComplete: true, skipped: 0, notes: [], findings: [] };
@@ -190,11 +192,11 @@ export async function scanRepo(installationId: string, fullName: string, o: { co
       total += f.data.length;
       if (f.data.subarray(0, 8000).includes(0)) continue; // binary
       files++;
-      merge(now, await scanText(f.data.toString("utf8"), `${fullName}:${f.path}`, sha256));
+      merge(now, await scanText(f.data.toString("utf8"), `${fullName}:${f.path}`, hash));
     }
   }
   const past = new Map<string, Finding>();
-  const h = await scanCommits(fullName, list, token, until, past);
+  const h = await scanCommits(fullName, list, token, until, past, hash);
   for (const f of past.values()) {
     const g = now.get(f.fingerprint);
     if (!g) { f.locations = f.locations.filter((l, i) => f.locations.findIndex((x) => x.source === l.source && x.variable === l.variable) === i); now.set(f.fingerprint, f); }

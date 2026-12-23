@@ -20,6 +20,8 @@ export default function Scan() {
   const [pick, setPick] = useState<Set<string>>(new Set());
   const [err, setErr] = useState<ApiError | string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [test, setTest] = useState(false);
+  const [testing, setTesting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const me = useApi<Me>("/api/me").data;
   const free = me?.plan !== "startup" && me?.plan !== "growth";
@@ -30,13 +32,31 @@ export default function Scan() {
 
   async function run(inputs: { text: string; source: string }[]) {
     const all = new Map<string, Finding>();
-    for (const i of inputs) for (const f of await scanText(i.text, i.source, sha256Hex)) {
+    // Values are held only when the person ticked "test these keys", and only until the providers have answered.
+    const values = test ? new Map<string, string>() : null;
+    const hash = async (v: string) => { const h = await sha256Hex(v); values?.set(h, v); return h; };
+    for (const i of inputs) for (const f of await scanText(i.text, i.source, hash)) {
       const g = all.get(f.fingerprint);
       if (g) { g.locations.push(...f.locations); g.public ||= f.public; g.hardcoded ||= f.hardcoded; } else all.set(f.fingerprint, f);
     }
     const list = [...all.values()];
     setFound(list); setPick(new Set(list.map((f) => f.fingerprint))); setErr(null);
     if (clear) setText("");
+    if (values && list.length) {
+      setTest(false); setTesting(true);
+      try {
+        const worst = [...list].sort((a, b) => exposureScore(b) - exposureScore(a) || Number(b.isAI) - Number(a.isAI)).slice(0, free ? 3 : 50);
+        const r = await api<{ results: Record<string, "live" | "dead"> }>("/api/live-check", { body: { consent: true, keys: worst.map((f) => ({ provider: f.provider, value: values.get(f.fingerprint) })) } });
+        setFound(list.map((f) => {
+          const a = r.results[f.fingerprint];
+          if (f.provider !== "google") return { ...f, live: a };
+          return a === "live" ? { ...f, provider: "gemini", isAI: true, public: true, live: a, locations: f.locations.map((l) => ({ ...l, public: true })) } : f; // a web key that Gemini accepts is an open wallet
+        }));
+        const works = Object.values(r.results).filter((x) => x === "live").length, no = Object.values(r.results).filter((x) => x === "dead").length;
+        toast(`${works} still work${works === 1 ? "s" : ""}, ${no} no longer work${no === 1 ? "s" : ""}, ${list.length - works - no} not tested.`);
+      } catch (e) { setErr(e as ApiError); } finally { values.clear(); setTesting(false); }
+      return;
+    }
     toast(`Scanned in your browser. ${list.length} secret${list.length === 1 ? "" : "s"} found.`);
   }
   async function files(list: FileList | null) {
@@ -51,7 +71,7 @@ export default function Scan() {
     // Only metadata leaves the browser: provider, fingerprint, format prefix, last 4, variable name, where it lives.
     const keys = chosen.flatMap((f) => {
       const locs = f.locations.length ? f.locations : [{ variable: null, public: f.public, hardcoded: f.hardcoded, source: "pasted", line: 0 }];
-      return locs.map((l) => ({ provider: f.provider, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, host, ref: ref || (l.source !== "pasted" ? l.source : "default"), varName: l.variable, label: l.variable ?? undefined, exposure: l.public ? "public" : l.hardcoded ? "hardcoded" : null }));
+      return locs.map((l) => ({ provider: f.provider, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, host, ref: ref || (l.source !== "pasted" ? l.source : "default"), varName: l.variable, label: l.variable ?? undefined, live: f.live, exposure: l.public ? "public" : l.hardcoded ? "hardcoded" : null }));
     });
     try {
       const r = await api<{ added: number; updated: number; leakMatches: number }>("/api/keys", { body: { keys } });
@@ -62,7 +82,7 @@ export default function Scan() {
   const score = found ? overallScore(found) : 0;
   return (
     <>
-      <div className="head"><div><h1>Scan</h1><p>Runs entirely in this tab. The raw values never leave it; only fingerprints are added to your inventory.</p></div></div>
+      <div className="head"><div><h1>Scan</h1><p>Files are scanned in this tab and the raw values stay in it, unless you choose to test them. Only fingerprints are added to your inventory.</p></div></div>
       <section className="panel" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); files(e.dataTransfer.files); }}>
         <div className="panel-h">
           <span className="label">Paste or drop files (2 MB each)</span>
@@ -75,9 +95,10 @@ export default function Scan() {
             <label className="field"><span>Where these live</span><select value={host} onChange={(e) => setHost(e.target.value)}>{Object.entries(HOSTS).map(([id, h]) => <option key={id} value={id}>{h.label}</option>)}</select></label>
             <label className="field"><span>Runtime: project and environment (the process that reads these)</span><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="eclipse-web · production" maxLength={200} /></label>
           </div>
+          <label className="check"><input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} /><span><b>Also test whether these keys still work.</b> <span className="muted">For this scan only: each key goes through our server for one free, read-only call to the provider that issued it, then is dropped. It is never stored. Only for keys you are allowed to use.</span></span></label>
           <div className="row-btns" style={{ justifyContent: "space-between" }}>
             <label className="check"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} />Clear the box after scanning</label>
-            <button className="primary" disabled={!text.trim()} onClick={() => run([{ text, source: "pasted" }])}>Scan locally</button>
+            <button className="primary" disabled={!text.trim() || testing} onClick={() => run([{ text, source: "pasted" }])}>{testing ? "Testing keys…" : test ? "Scan and test" : "Scan locally"}</button>
           </div>
         </div>
       </section>
@@ -98,7 +119,7 @@ export default function Scan() {
                   <div className="iname">{f.locations[0]?.variable ?? PROVIDERS[f.provider]}</div>
                   <div className="imeta"><span>{PROVIDERS[f.provider]}{f.isAI ? "" : " · other secret"}</span><span className="mono">{(f.prefix ?? "") + "…" + f.last4}</span><span>{f.locations.map((l) => `${l.source}:${l.line}`).join(", ")}</span></div>
                 </div>
-                <div className="row-btns">{f.public && <span className="pill crit">In the browser</span>}{f.hardcoded && <span className="pill warn">In code</span>}{!f.public && !f.hardcoded && <span className="pill">{f.provider === "google" ? "Meant to be public" : "Server-side"}</span>}</div>
+                <div className="row-btns">{f.live === "live" && <span className="pill crit">Still works</span>}{f.live === "dead" && <span className="pill">No longer works</span>}{f.public && <span className="pill crit">In the browser</span>}{f.hardcoded && <span className="pill warn">In code</span>}{!f.public && !f.hardcoded && <span className="pill">{f.provider === "google" ? "Meant to be public" : "Server-side"}</span>}</div>
               </label>
             )) : <div className="empty">No keys found. Placeholders, code that only refers to a key, and local test databases are ignored.</div>}
           </div>

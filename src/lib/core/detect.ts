@@ -3,7 +3,7 @@
 
 export type Exposure = "public" | "hardcoded" | null;
 export interface Location { source: string; variable: string | null; line: number; public: boolean; hardcoded: boolean; inHistory?: boolean; commitSha?: string; committedAt?: string }
-export interface Finding { provider: string; isAI: boolean; fingerprint: string; prefix: string | null; last4: string; locations: Location[]; public: boolean; hardcoded: boolean; committed?: boolean; publicRepo?: boolean }
+export interface Finding { provider: string; isAI: boolean; fingerprint: string; prefix: string | null; last4: string; locations: Location[]; public: boolean; hardcoded: boolean; committed?: boolean; publicRepo?: boolean; live?: "live" | "dead" }
 
 export const DETECTORS: { provider: string; pattern: RegExp; generic?: boolean }[] = [
   { provider: "anthropic", pattern: /sk-ant-(?:api\d{2}|admin\d{2})-[A-Za-z0-9_\-]{20,}/g },

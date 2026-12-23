@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 
 type Tx = Prisma.TransactionClient;
-export type AuditKind = "key_added" | "rotated" | "policy_changed" | "cap_changed" | "incident_opened" | "incident_closed" | "export_generated" | "key_removed" | "repo_watched" | "repo_unwatched";
+export type AuditKind = "key_added" | "rotated" | "policy_changed" | "cap_changed" | "incident_opened" | "incident_closed" | "export_generated" | "key_removed" | "live_check_changed" | "repo_watched" | "repo_unwatched";
 
 function canonical(v: unknown): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v);

@@ -23,7 +23,7 @@ export default function Overview() {
       </KeyField>
     </>
   );
-  const overdue = keys.filter((k) => k.risk.dueInDays === null || k.risk.dueInDays < 0).length;
+  const overdue = keys.filter((k) => k.live !== "dead" && (k.risk.dueInDays === null || k.risk.dueInDays < 0)).length;
   const exposed = keys.filter((k) => k.public || k.hardcoded || k.committed).length;
   const spikes = keys.filter((k) => k.activeSpike).length;
   const spend = keys.filter((k) => k.isAI).reduce((a, k) => a + k.spend30, 0);
@@ -56,7 +56,7 @@ export default function Overview() {
     : exposed ? n(exposed, "key is written into your code.", "keys are written into your code.")
     : spikes ? n(spikes, "key is spending far more than usual.", "keys are spending far more than usual.")
     : overdue ? n(overdue, "key is due for rotation.", "keys are due for rotation.") : "Every key is in good shape.";
-  const queue = [...keys].sort((a, b) => (a.risk.dueInDays ?? -1e6) - (b.risk.dueInDays ?? -1e6)).slice(0, 9);
+  const queue = keys.filter((k) => k.live !== "dead").sort((a, b) => (a.risk.dueInDays ?? -1e6) - (b.risk.dueInDays ?? -1e6)).slice(0, 9);
   const plan = me?.plan === "free" ? `Free plan, ${me.keys} of ${me.keyLimit} keys` : me?.plan === "growth" ? "Growth plan" : me ? "Startup plan" : "";
   const peak = Math.max(...trend, 1);
   const usual = [...trend].sort((a, b) => a - b)[Math.floor(trend.length / 2)] || 0;
@@ -66,7 +66,7 @@ export default function Overview() {
       <KeyField seed={worst.fingerprint} tail={worst.last4} hot={hot}>
         <h1>{headline}</h1>
         <div className="grow">
-          <div><div className="iname">{worst.label} …{worst.last4}</div><p>{worst.risk.score >= 30 ? (worst.risk.reasons.find((r) => /browser|repo|git|code|spik|spend jump/i.test(r)) ?? worst.risk.reasons[0]) : `${worst.providerName}. Nothing to fix right now.`}</p></div>
+          <div><div className="iname">{worst.label} …{worst.last4}</div><p>{worst.risk.score >= 30 ? (worst.risk.reasons.find((r) => /still works|browser|repo|git|code|spik|spend jump/i.test(r)) ?? worst.risk.reasons[0]) : `${worst.providerName}. Nothing to fix right now.`}</p></div>
           <div className="row-btns"><Link className="btn primary" href={`/app/keys/${worst.id}`}>{worst.risk.score >= 30 ? "Fix this one first" : "Open this key"}</Link><Link className="btn" href="/app/scan">Scan</Link></div>
         </div>
       </KeyField>

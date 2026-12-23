@@ -27,6 +27,9 @@ model Org {
   alertEmail          String?   @map("alert_email")
   ingestTokenHash     String?   @unique @map("ingest_token_hash")
   leakCheck           Boolean   @default(true) @map("leak_check")
+  liveCheck           Boolean   @default(false) @map("live_check") // opt-in: test whether keys found in repos still work
+  liveDay             DateTime? @map("live_day") @db.Date
+  liveUsed            Int       @default(0) @map("live_used")
   lastDigestAt        DateTime? @map("last_digest_at")
   createdAt           DateTime  @default(now()) @map("created_at")
   keys                Key[]
@@ -57,6 +60,8 @@ model Key {
   capSource     String?       @map("cap_source") // runner | manual
   status        String        @default("active") // active | revoked
   playbook      Json          @default("{}") // step -> done
+  liveStatus    String?       @map("live_status") // live | dead: what the provider said about this fingerprint
+  liveCheckedAt DateTime?     @map("live_checked_at")
   createdAt     DateTime      @default(now()) @map("created_at")
   locations     KeyLocation[]
   spend         SpendDaily[]

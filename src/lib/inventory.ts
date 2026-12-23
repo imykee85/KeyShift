@@ -24,7 +24,7 @@ export function cleanText(v: unknown, max: number, field: string, required = fal
   return s;
 }
 
-export interface NewKey { provider: string; fingerprint: string; prefix?: string | null; last4: string; label?: string; host: string; ref: string; varName?: string | null; exposure?: string | null; context?: string; runtimeRef?: string | null; tool?: string | null; agentReadable?: boolean; fileMode?: string | null; gitTracked?: boolean | null; inHistory?: boolean; publicRepo?: boolean; commitSha?: string | null; committedAt?: Date | null }
+export interface NewKey { provider: string; fingerprint: string; prefix?: string | null; last4: string; label?: string; host: string; ref: string; varName?: string | null; exposure?: string | null; context?: string; runtimeRef?: string | null; tool?: string | null; agentReadable?: boolean; fileMode?: string | null; gitTracked?: boolean | null; inHistory?: boolean; publicRepo?: boolean; commitSha?: string | null; committedAt?: Date | null; live?: "live" | "dead" }
 
 export function parseNewKey(x: Record<string, unknown>): NewKey {
   const provider = cleanText(x.provider, 40, "Provider", true)!;
@@ -39,6 +39,7 @@ export function parseNewKey(x: Record<string, unknown>): NewKey {
   if (!HOSTS[host]) throw new HttpError(400, "Unknown host.");
   const varName = cleanText(x.varName, 120, "Variable name");
   if (varName && !/^[A-Za-z_$][A-Za-z0-9_$.\-]*$/.test(varName)) throw new HttpError(400, "That variable name has characters it can't have.");
+  const live = x.live === "live" || x.live === "dead" ? x.live : undefined;
   const exposure = x.exposure == null ? null : String(x.exposure);
   if (exposure && exposure !== "public" && exposure !== "hardcoded") throw new HttpError(400, "Unknown exposure.");
   const context = x.context == null ? "runtime" : String(x.context);
@@ -48,7 +49,7 @@ export function parseNewKey(x: Record<string, unknown>): NewKey {
   const fileMode = x.fileMode == null ? null : String(x.fileMode);
   if (fileMode && !/^0?[0-7]{3,4}$/.test(fileMode)) throw new HttpError(400, "A file mode looks like 0644.");
   const ref = cleanText(x.ref, 200, "Where it lives") || "default";
-  return { provider, fingerprint, prefix, last4, label: cleanText(x.label, 120, "Label") ?? undefined, host, ref, varName, exposure, context, runtimeRef: cleanText(x.runtimeRef, 200, "Runtime") || ref, tool, agentReadable: x.agentReadable === true, fileMode, gitTracked: typeof x.gitTracked === "boolean" ? x.gitTracked : null };
+  return { live, provider, fingerprint, prefix, last4, label: cleanText(x.label, 120, "Label") ?? undefined, host, ref, varName, exposure, context, runtimeRef: cleanText(x.runtimeRef, 200, "Runtime") || ref, tool, agentReadable: x.agentReadable === true, fileMode, gitTracked: typeof x.gitTracked === "boolean" ? x.gitTracked : null };
 }
 
 const repo = (k: NewKey) => ({ inHistory: k.inHistory ?? false, publicRepo: k.publicRepo ?? false, commitSha: k.commitSha ?? null, committedAt: k.committedAt ?? null });
@@ -72,6 +73,7 @@ export async function addKeys(orgId: string, items: NewKey[], ownerName?: string
         keyId = created.id; count++; added++;
         await audit(orgId, actor ?? null, "key_added", { key: created.id, label: created.label, provider: k.provider, fingerprint: k.fingerprint, host: k.host }, tx);
       } else updated++;
+      if (k.live) await tx.key.update({ where: { id: keyId! }, data: { liveStatus: k.live, liveCheckedAt: new Date() } });
       await tx.keyLocation.upsert({
         where: { keyId_host_ref_varName: { keyId: keyId!, host: k.host, ref: k.ref, varName: k.varName ?? "" } },
         update: { lastSeenAt: new Date(), exposure: k.exposure ?? null, context: k.context, runtimeRef: k.runtimeRef, tool: k.tool, agentReadable: k.agentReadable, fileMode: k.fileMode, gitTracked: k.gitTracked, ...repo(k) },
@@ -97,7 +99,7 @@ export interface KeyView {
   cap: CapStatus; capUsd: number | null; capPeriod: string | null; capCheckedAt: string | null; capSource: string | null; suggestedCap: number | null; spendAsOf: string | null;
   locations: { id: string; host: string; ref: string; varName: string | null; exposure: string | null; lastSeenAt: string; context: string; runtimeRef: string | null; tool: string | null; agentReadable: boolean; fileMode: string | null; gitTracked: boolean | null; inHistory: boolean; publicRepo: boolean; commitSha: string | null; committedAt: string | null }[];
   openIncidents: number;
-  hosts: string[]; public: boolean; hardcoded: boolean; committed: boolean; publicRepo: boolean; spend30: number; series: { day: string; usd: number }[]; activeSpike: boolean; risk: Risk;
+  hosts: string[]; public: boolean; hardcoded: boolean; committed: boolean; publicRepo: boolean; live: "live" | "dead" | null; liveCheckedAt: string | null; spend30: number; series: { day: string; usd: number }[]; activeSpike: boolean; risk: Risk;
 }
 
 export function view(k: KeyFull, sensitivity: number, now = new Date(), openIncidents = 0): KeyView {
@@ -106,8 +108,10 @@ export function view(k: KeyFull, sensitivity: number, now = new Date(), openInci
   const recent = new Set([dayStr(now), dayStr(new Date(now.getTime() - DAY))]);
   const activeSpike = [...flagged].some((d) => recent.has(d));
   const hosts = [...new Set(k.locations.map((l) => l.host))];
-  const pub = k.locations.some((l) => l.exposure === "public"), hard = k.locations.some((l) => l.exposure === "hardcoded");
-  const committed = k.locations.some((l) => l.gitTracked === true), publicRepo = k.locations.some((l) => l.publicRepo);
+  // A key its provider rejects opens nothing, so where it sits no longer exposes anything.
+  const dead = k.liveStatus === "dead";
+  const pub = !dead && k.locations.some((l) => l.exposure === "public"), hard = !dead && k.locations.some((l) => l.exposure === "hardcoded");
+  const committed = !dead && k.locations.some((l) => l.gitTracked === true), publicRepo = !dead && k.locations.some((l) => l.publicRepo);
   const cutoff = dayStr(new Date(now.getTime() - 30 * DAY));
   const cap = effectiveCap({ capStatus: k.capStatus, capVerifiedAt: k.capVerifiedAt }, now);
   const worldReadable = k.locations.some((l) => !!l.fileMode && (parseInt(l.fileMode, 8) & 0o004) !== 0);
@@ -118,8 +122,8 @@ export function view(k: KeyFull, sensitivity: number, now = new Date(), openInci
     suggestedCap: suggestedCap(series.filter((s) => s.day > cutoff).map((s) => s.usd)), spendAsOf: series.length ? series[series.length - 1].day : null, openIncidents,
     playbook: (k.playbook ?? {}) as Record<string, boolean>,
     locations: k.locations.map((l) => ({ id: l.id, host: l.host, ref: l.ref, varName: l.varName || null, exposure: l.exposure, lastSeenAt: l.lastSeenAt.toISOString(), context: l.context, runtimeRef: l.runtimeRef, tool: l.tool, agentReadable: l.agentReadable, fileMode: l.fileMode, gitTracked: l.gitTracked, inHistory: l.inHistory, publicRepo: l.publicRepo, commitSha: l.commitSha, committedAt: l.committedAt?.toISOString() ?? null })),
-    hosts, public: pub, hardcoded: hard, committed, publicRepo, spend30: series.filter((s) => s.day > cutoff).reduce((a, s) => a + s.usd, 0), series, activeSpike,
-    risk: riskOf({ lastRotatedAt: k.lastRotatedAt, rotationDays: k.rotationDays, isAI: k.isAI, cap, public: pub, hardcoded: hard, hostCount: hosts.length, activeSpike, agentReadable: k.locations.some((l) => l.agentReadable), worldReadable, gitTracked: committed, publicRepo, onlyInHistory: committed && k.locations.filter((l) => l.gitTracked === true).every((l) => l.inHistory) }, now),
+    hosts, public: pub, hardcoded: hard, committed, publicRepo, live: k.liveStatus as "live" | "dead" | null, liveCheckedAt: k.liveCheckedAt?.toISOString() ?? null, spend30: series.filter((s) => s.day > cutoff).reduce((a, s) => a + s.usd, 0), series, activeSpike,
+    risk: riskOf({ live: k.liveStatus as "live" | "dead" | null, lastRotatedAt: k.lastRotatedAt, rotationDays: k.rotationDays, isAI: k.isAI, cap, public: pub, hardcoded: hard, hostCount: hosts.length, activeSpike, agentReadable: k.locations.some((l) => l.agentReadable), worldReadable, gitTracked: committed, publicRepo, onlyInHistory: committed && k.locations.filter((l) => l.gitTracked === true).every((l) => l.inHistory) }, now),
   };
 }
 
@@ -201,7 +205,7 @@ export async function markRotated(orgId: string, ids: string[], by: string, meth
         if (clash && clash.id !== k.id) throw new HttpError(409, "That new key is already tracked as another key.");
       }
       await tx.rotation.create({ data: { keyId: k.id, rotatedBy: by, method, oldFingerprint: k.fingerprint, newFingerprint: ids.length === 1 ? newFingerprint ?? null : null } });
-      await tx.key.update({ where: { id: k.id }, data: { lastRotatedAt: today, playbook: {}, ...(newFingerprint && ids.length === 1 ? { fingerprint: newFingerprint } : {}) } });
+      await tx.key.update({ where: { id: k.id }, data: { lastRotatedAt: today, playbook: {}, liveStatus: null, liveCheckedAt: null, ...(newFingerprint && ids.length === 1 ? { fingerprint: newFingerprint } : {}) } });
       // The value sitting in a repo is the old one: it no longer opens anything, so it stops counting against this key.
       await tx.keyLocation.deleteMany({ where: { keyId: k.id, host: "github", gitTracked: true } });
       await tx.alert.updateMany({ where: { orgId, keyId: k.id, kind: { in: ["rotation_due", "exposure"] }, ackedAt: null }, data: { ackedAt: new Date() } });

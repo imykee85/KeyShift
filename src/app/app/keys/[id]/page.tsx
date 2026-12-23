@@ -60,7 +60,7 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
         <p>{k.providerName} · <span className="mono">{masked(k)}</span></p>
         <div className="grow">
           {k.openIncidents > 0 && <Link className="pill" href="/app/incident">In an open incident</Link>}
-          <div><b>{k.risk.level}, risk {k.risk.score}</b>{k.risk.reasons.map((r) => <p key={r}>{r}</p>)}</div>
+          <div><b>{k.risk.level}, risk {k.risk.score}</b>{k.risk.reasons.map((r) => <p key={r}>{r}</p>)}{k.live && k.liveCheckedAt && <p>{k.live === "live" ? `${k.providerName} accepted it` : `${k.providerName} rejected it`} on {new Date(k.liveCheckedAt).toLocaleString()}</p>}</div>
           <a className="btn primary" href="#playbook">{done ? "Continue the playbook" : "Start the playbook"}</a>
         </div>
       </KeyField>

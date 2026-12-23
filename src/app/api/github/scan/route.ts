@@ -16,5 +16,5 @@ export const POST = handle(async (req: Request) => {
   const r = await scanAndTrack(s.orgId, installationId, fullName, s.name || s.userId);
   after(() => runOrg(s.orgId, new Date(), { digest: false }).catch(() => {}));
   const ids = new Map(r.keys.map((k) => [k.fingerprint, k.id]));
-  return json({ ...r, keys: undefined, findings: r.findings.map((f) => ({ id: ids.get(f.fingerprint) ?? null, provider: f.provider, providerName: PROVIDERS[f.provider] ?? f.provider, isAI: f.isAI, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, public: f.public, hardcoded: f.hardcoded, committed: !!f.committed, publicRepo: !!f.publicRepo, locations: f.locations })) });
+  return json({ ...r, keys: undefined, findings: r.findings.map((f) => ({ id: ids.get(f.fingerprint) ?? null, provider: f.provider, providerName: PROVIDERS[f.provider] ?? f.provider, isAI: f.isAI, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, public: f.public, hardcoded: f.hardcoded, committed: !!f.committed, publicRepo: !!f.publicRepo, live: f.live ?? null, locations: f.locations })) });
 });
