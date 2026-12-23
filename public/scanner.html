@@ -132,6 +132,14 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:8px;bac
 .end h2{font-size:clamp(43px,8.05vw,136px);max-width:10.5em}
 .end .btn{background:#121311;border-color:#121311;color:#fff}.end .btn.line{background:none;color:#121311}
 @media(hover:hover){.end .btn:hover{opacity:.84}}
+.strip{display:flex;align-items:center;gap:20px 40px;padding:34px var(--gut);border-bottom:1px solid var(--line)}
+.strip p{color:var(--mid);font-size:16px;white-space:nowrap}
+.reel{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marks{display:flex;width:max-content;animation:reel 40s linear infinite}
+.marks span{font-weight:640;font-size:26px;letter-spacing:-.04em;line-height:1.2;padding-right:56px}
+.marks span.m{font-family:var(--m);font-size:22px;letter-spacing:-.02em}
+@keyframes reel{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.marks{animation:none}}
 .teeth{display:block;margin:clamp(56px,9vw,130px) calc(var(--gut)*-1) 0;height:clamp(90px,14vw,200px);width:calc(100% + var(--gut)*2);color:#121311}
 footer{background:#121311;color:#a9ada4;padding-block:28px 56px;font-size:16.5px}
 footer .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center}footer a{text-decoration:none;padding:10px 0}footer .brand{color:#f3f4f0;margin-right:auto}
@@ -180,6 +188,8 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center}footer a
   <div class="ctas"><a class="btn" href="#scan">Scan a file free</a><a class="btn line" href="/sign-up">Create an account</a></div></div>
  </div>
 </div>
+
+<div class="strip"><p>Built for teams shipping on</p><div class="reel" role="img" aria-label="Supported hosts: Vercel, Railway, Render, fly.io, Netlify, Supabase"><div class="marks" aria-hidden="true"><span>Vercel</span><span>Railway</span><span>Render</span><span class=m>fly.io</span><span>Netlify</span><span>Supabase</span><span>Vercel</span><span>Railway</span><span>Render</span><span class=m>fly.io</span><span>Netlify</span><span>Supabase</span><span>Vercel</span><span>Railway</span><span>Render</span><span class=m>fly.io</span><span>Netlify</span><span>Supabase</span><span>Vercel</span><span>Railway</span><span>Render</span><span class=m>fly.io</span><span>Netlify</span><span>Supabase</span></div></div></div>
 
 <section id="scan"><div class="in">
  <div class="head"><h2>See your exposure in ten seconds</h2><p class="lead">Paste a .env, a config file or code. It runs in this tab and sends nothing. This one is a sample with fake keys.</p></div>
