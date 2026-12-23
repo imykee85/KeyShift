@@ -9,8 +9,8 @@ KeyShift finds the AI provider keys (OpenAI, Anthropic, Gemini and others) in yo
 | Plan | Price | Includes |
 |---|---|---|
 | Free | $0 | Scanner, up to 5 tracked keys, rotation reminders by email |
-| Startup | $29 / month | Unlimited keys and hosts, spend alerts in Slack, incident mode, spend runner, Monday digest, team workspaces |
-| Growth | $99 / month | Everything in Startup, tamper-evident audit log, evidence export (PDF and CSV) |
+| Startup | $19 / month | Unlimited keys and hosts, spend alerts in Slack, incident mode, spend runner, Monday digest, team workspaces |
+| Growth | $49 / month | Everything in Startup, tamper-evident audit log, evidence export (PDF and CSV) |
 
 Payments run through Whop. Plan gates: `requirePaid` (spend, Slack, incident rotations, runner) and `requireGrowth` (audit log, evidence export).
 

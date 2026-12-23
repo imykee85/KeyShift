@@ -1,4 +1,4 @@
-// Whop: one subscription plan (Startup, $99/month). Same request and webhook shapes as the Eclipse adapter that was live-tested with Whop on 2026-10-20.
+// Whop: one subscription plan (Startup $19, Growth $49). Same request and webhook shapes as the Eclipse adapter that was live-tested with Whop on 2026-10-20.
 // Settings: WHOP_API_KEY and WHOP_WEBHOOK_SECRET (Secrets), WHOP_PLAN_STARTUP and WHOP_COMPANY_ID (Config values).
 import { unwrapWebhook } from "@whop/sdk/helpers";
 import { db } from "./db";

@@ -23,7 +23,7 @@ The whole scanner is one file: [`public/index.html`](public/index.html).
 
 ## The app
 
-Free: 3 keys per scan, up to 3 tracked keys, rotation reminders. Startup ($29/month): unlimited keys, spend tracking with spike alerts, cap states and worst-case loss, incident mode for hosts, packages, images, CI workflows, tools and vendors (blast radius, evidence, priority), a blast-radius map, a Monday digest and a spend runner that runs in your own CI. Growth ($99/month): a tamper-evident audit log and evidence export.
+Free: 3 keys per scan, up to 3 tracked keys, rotation reminders. Startup ($19/month): unlimited keys, spend tracking with spike alerts, cap states and worst-case loss, incident mode for hosts, packages, images, CI workflows, tools and vendors (blast radius, evidence, priority), a blast-radius map, a Monday digest and a spend runner that runs in your own CI. Growth ($49/month): a tamper-evident audit log and evidence export.
 
 ## CLI
 

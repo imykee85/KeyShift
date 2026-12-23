@@ -32,4 +32,4 @@ https://usekeyshift.dev
 Body: short version of the HN text, lead with the NEXT_PUBLIC_ problem, link the source first and the site second. Read each subreddit's self-promotion rule before posting.
 
 ## Indie Hackers
-Title: "Building Keyshift in public: a key manager for AI apps that never holds your keys". Share the why-now (host breaches), the zero-custody rule, and the $99/month plan; ask readers how many AI keys they run.
+Title: "Building Keyshift in public: a key manager for AI apps that never holds your keys". Share the why-now (host breaches), the zero-custody rule, and the $49/month plan; ask readers how many AI keys they run.

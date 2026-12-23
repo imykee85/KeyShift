@@ -15,7 +15,7 @@ Updated 2026-11-13. Remove an item the moment it is done.
 **C. Payments (Whop)**
 5. Create the Whop API key for the KeyShift business → `WHOP_API_KEY` (Secret).
 6. Register the webhook `https://usekeyshift.dev/api/webhooks/whop` (use the preview address until step 1 is done). Events: `payment.succeeded`, `membership.activated`, `membership.updated`. Copy its `ws_` secret → `WHOP_WEBHOOK_SECRET` (Secret).
-7. Set `WHOP_PLAN_STARTUP` = `plan_NJ58K0OssXeKL` (Config), `WHOP_PLAN_GROWTH` = `plan_6Jl9qe6XLTmix` (Config), `WHOP_COMPANY_ID` = your `biz_...` id (Config). Confirm the plan prices in Whop are $29 and $99.
+7. Set `WHOP_PLAN_STARTUP` = `plan_NJ58K0OssXeKL` (Config), `WHOP_PLAN_GROWTH` = `plan_6Jl9qe6XLTmix` (Config), `WHOP_COMPANY_ID` = your `biz_...` id (Config). Confirm the plan prices in Whop are $19 and $49.
 8. Test: one real purchase on Startup with your own card, then a cancel. Check the plan turns on and off in the app.
 
 **D. Email (Resend)**
