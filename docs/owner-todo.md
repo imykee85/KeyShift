@@ -1,6 +1,6 @@
 # Owner to-do (what FVU answers with)
 
-Updated 2026-11-13. Remove an item the moment it is done.
+Updated 2026-12-23. Remove an item the moment it is done.
 
 ## Launch checklist, in order
 
@@ -23,9 +23,10 @@ Updated 2026-11-13. Remove an item the moment it is done.
 10. Create the API key → `RESEND_API_KEY` (Secret). Set `EMAIL_FROM` = `KeyShift <alerts@usekeyshift.dev>` (Config).
 11. Make `hello@`, `privacy@` and `security@usekeyshift.dev` reach you (Cloudflare Email Routing or Google Workspace).
 
-**E0. GitHub checks on every push** (GitHub → Settings → Developer settings → GitHub Apps → KeyShift)
-- Webhook: Active, URL `https://www.usekeyshift.dev/api/webhooks/github`, a secret also saved in Vercel as `GITHUB_WEBHOOK_SECRET` (Secret), event **Push**.
-- Client ID → `GITHUB_APP_CLIENT_ID` (Config); a new client secret → `GITHUB_APP_CLIENT_SECRET` (Secret); callback URL `https://usekeyshift.dev/api/github/callback`.
+**E0. Repo checks on every push (webhook) — kept for later (owner 2026-12-23)**
+- Vercel: add `GITHUB_WEBHOOK_SECRET` (Secret), any 30 or more random letters and numbers; keep a copy.
+- GitHub → Settings → Developer settings → GitHub Apps → KeyShift: Webhook Active, URL `https://www.usekeyshift.dev/api/webhooks/github`, the same secret, event **Push**. Until then repos are checked once a day.
+- Same page: the callback URL list must include `https://usekeyshift.dev/api/github/callback` (needed when someone connects GitHub).
 
 **E. Settings**
 12. `NEXT_PUBLIC_APP_URL` = `https://usekeyshift.dev` (Config).
