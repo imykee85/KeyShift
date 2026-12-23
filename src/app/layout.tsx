@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.dev"),
   icons: { icon: "/favicon.svg" },
 };
+
+// Every device gets the desktop layout, phones included (owner 2026-12-23). Pinch zoom stays available.
+export const viewport: Viewport = { width: 1024, initialScale: undefined, viewportFit: "cover" };
 
 // Applies the saved light/dark choice before the first paint, so the page never flashes the wrong theme.
 const THEME = `try{var t=localStorage.getItem("ks-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
