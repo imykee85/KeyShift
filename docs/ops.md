@@ -15,6 +15,9 @@ Stack: Next.js 16 on Vercel, Clerk (sign-in, teams), Postgres (Supabase or Neon)
 | `NEXT_PUBLIC_APP_URL` | Config | `https://usekeyshift.dev` |
 | `WHOP_API_KEY` | Secret | Whop → Developer → API keys |
 | `WHOP_WEBHOOK_SECRET` | Secret | The `ws_...` secret of the webhook below |
+| `GITHUB_WEBHOOK_SECRET` | Secret | Turns on repo checks on every push (without it: once a day) |
+| `GITHUB_APP_CLIENT_ID` | Config | The GitHub App's client id: GitHub confirms who owns a connection |
+| `GITHUB_APP_CLIENT_SECRET` | Secret | Its client secret |
 | `WHOP_PLAN_STARTUP` | Config | The `plan_...` id of the $19/month plan |
 | `WHOP_PLAN_GROWTH` | Config | The `plan_...` id of the $49/month plan |
 | `ADMIN_EMAILS` | Config | Your email (comma-separated list); opens `/app/admin` (traction numbers) |

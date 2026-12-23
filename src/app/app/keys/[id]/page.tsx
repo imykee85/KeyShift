@@ -55,7 +55,7 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
   return (
     <>
       <Link href="/app/keys" className="label">← Keys</Link>
-      <KeyField seed={k.fingerprint} tail={k.last4} hot={k.public || k.hardcoded || k.activeSpike || k.openIncidents > 0} turn={k.rotations.length}>
+      <KeyField seed={k.fingerprint} tail={k.last4} hot={k.public || k.hardcoded || k.committed || k.activeSpike || k.openIncidents > 0} turn={k.rotations.length}>
         <h1 className="mono">{k.label}</h1>
         <p>{k.providerName} · <span className="mono">{masked(k)}</span></p>
         <div className="grow">
@@ -85,7 +85,7 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
               <div className="row-btns"><button className="primary" onClick={rotated}>Mark rotated today</button>{PROVIDER_TIPS[k.provider] && <span className="muted" style={{ fontSize: 16.5 }}>Tip: {PROVIDER_TIPS[k.provider]}</span>}</div>
             </div>
           </section>
-          {k.isAI && <section className="panel"><div className="panel-h"><h2>Spend</h2><span className="label">30 days {fmtUsd(k.spend30)}{k.spendAsOf ? ` · data as of ${k.spendAsOf}` : ""}</span></div><div className="pad"><SpendChart series={k.series} /><p className="muted" style={{ fontSize: 16.5, marginTop: 8 }}>Add daily amounts on <Link href={`/app/spend?key=${k.id}`}>Spend</Link> or with the runner.</p></div></section>}
+          {k.isAI && <section className="panel"><div className="panel-h"><h2>Spend</h2><span className="label">{k.spendAsOf ? `30 days ${fmtUsd(k.spend30)} · data as of ${k.spendAsOf}` : "no data yet"}</span></div><div className="pad"><SpendChart series={k.series} /><p className="muted" style={{ fontSize: 16.5, marginTop: 8 }}>Add daily amounts on <Link href={`/app/spend?key=${k.id}`}>Spend</Link> or with the runner.</p></div></section>}
         </div>
         <div>
           <section className="panel">
@@ -102,7 +102,7 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
             <div className="panel-h"><h2>Where it lives</h2></div>
             <div className="list">{k.locations.map((l) => (
               <div key={l.id} className="item two">
-                <div style={{ minWidth: 0 }}><b>{HOSTS[l.host]?.label ?? l.host}</b> <span className="muted">{l.ref}</span><div className="imeta">{l.varName && <span className="mono">{l.varName}</span>}{l.runtimeRef && <span>runs in {l.runtimeRef}</span>}{l.context !== "runtime" && <span>{l.context.replace("_", " ")}</span>}{l.tool && <span>{l.tool.replace("_", " ")}</span>}{l.exposure === "public" && <span className="pill crit">in browser</span>}{l.exposure === "hardcoded" && <span className="pill warn">hardcoded</span>}{l.agentReadable && <span className="pill crit">agent-readable inline key</span>}{l.fileMode && (parseInt(l.fileMode, 8) & 4) !== 0 && <span className="pill warn">world-readable {l.fileMode}</span>}{l.gitTracked && <span className="pill crit">tracked in git</span>}</div></div>
+                <div style={{ minWidth: 0 }}><b>{HOSTS[l.host]?.label ?? l.host}</b> <span className="muted">{l.ref}</span><div className="imeta">{l.varName && <span className="mono">{l.varName}</span>}{l.runtimeRef && !l.gitTracked && <span>runs in {l.runtimeRef}</span>}{l.context !== "runtime" && !l.gitTracked && <span>{l.context.replace("_", " ")}</span>}{l.tool && <span>{l.tool.replace("_", " ")}</span>}{l.exposure === "public" && <span className="pill crit">in browser</span>}{l.exposure === "hardcoded" && <span className="pill warn">hardcoded</span>}{l.agentReadable && <span className="pill crit">agent-readable inline key</span>}{l.fileMode && (parseInt(l.fileMode, 8) & 4) !== 0 && <span className="pill warn">world-readable {l.fileMode}</span>}{l.publicRepo ? <span className="pill crit">public repo</span> : l.gitTracked && !l.inHistory && <span className="pill warn">in git</span>}{l.inHistory && <span className="pill warn">deleted from the files, still in git history</span>}{l.commitSha && l.runtimeRef && <a href={`https://github.com/${l.runtimeRef}/commit/${l.commitSha}`} target="_blank" rel="noreferrer">commit {l.commitSha.slice(0, 7)}{l.committedAt ? `, ${new Date(l.committedAt).toLocaleDateString()}` : ""}</a>}</div></div>
                 {k.locations.length > 1 && <button className="small" onClick={async () => { await api(`/api/keys/${id}/locations/${l.id}`, { method: "DELETE" }).catch((e) => setErr(e)); reload(); }}>Remove</button>}
               </div>
             ))}</div>

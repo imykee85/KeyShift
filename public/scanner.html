@@ -198,7 +198,6 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center}footer a
    <div class="fhead"><span>Other secrets</span></div><div id="otherList"></div>
    <div class="blast" id="locked" hidden><p id="lockedText"></p><a class="btn small" href="/sign-up" style="margin-top:12px">Upgrade to see every key</a></div>
    <div class="blast" id="blast" hidden><p id="blastLine"></p><ul><li>One provider key per service and per environment.</li><li>Cap spend at the provider for every AI key here.</li><li>Keep keys server-side, never behind a public prefix.</li></ul></div>
-   <div class="leak" id="leakBox" hidden><div class="btns"><button type="button" class="btn line small" id="leakBtn">Check against known leaks</button><span>Your key never leaves this tab.</span></div><p id="leakOut" aria-live="polite"></p></div>
    <div class="share"><div class="btns between"><b>Share card, no key details</b><span class="btns" role="group" aria-label="Card"><button type="button" class="btn line small" id="cardExposure" aria-pressed="true">Exposure</button><button type="button" class="btn line small" id="cardBlast" aria-pressed="false">Blast radius</button></span></div>
     <img id="cardImg" alt="Share card showing the exposure score">
     <div class="btns"><button type="button" class="btn line small" id="dlBtn">Download image</button><button type="button" class="btn line small" id="copyBtn">Copy text</button><a class="btn small" id="cta" href="/sign-up">Track these keys and get rotation reminders</a></div></div>
@@ -221,15 +220,15 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center}footer a
  <div><div class="big" id="loss"></div><p id="lossT" style="color:var(--mid)"></p></div></div></div></section>
 
 <section class="cli" id="cli"><div class="in"><div class="head" style="margin:0"><h2>Agents multiply keys. Find the ones on your laptop.</h2><p class="lead">Keys now live in MCP and agent configs, shell profiles and credential files, where any tool with file access can read them. One command finds them, and nothing leaves your machine unless you choose to sync.</p></div>
-<div class="term" role="group" aria-label="Example output"><p><b>$ npx keyshift scan</b></p><p>looked at 14 files, found 4 secrets. Nothing was sent anywhere.</p><div><b>ANTHROPIC_API_KEY</b><span>~/.cursor/mcp.json:7</span><span><em>agent-readable inline key</em></span></div><div><b>OPENAI_API_KEY</b><span>.env:2</span><span><em>tracked in git, not in .gitignore</em></span></div><div><b>GROQ_API_KEY</b><span>~/.zshrc:12</span><span><em>world-readable 0644</em></span></div><div><b>GEMINI_API_KEY</b><span>.env.local:4</span><span>fine where it is</span></div></div></div></section>
+<div class="term" role="group" aria-label="Example output"><p><b>$ npx https://usekeyshift.dev/keyshift.tgz scan</b></p><p>looked at 14 files, found 4 secrets. Nothing was sent anywhere.</p><div><b>ANTHROPIC_API_KEY</b><span>~/.cursor/mcp.json:7</span><span><em>agent-readable inline key</em></span></div><div><b>OPENAI_API_KEY</b><span>.env:2</span><span><em>tracked in git, not in .gitignore</em></span></div><div><b>GROQ_API_KEY</b><span>~/.zshrc:12</span><span><em>world-readable 0644</em></span></div><div><b>GEMINI_API_KEY</b><span>.env.local:4</span><span>fine where it is</span></div></div></div></section>
 
 <section><div class="in"><div class="head" style="grid-template-columns:minmax(0,1fr)"><h2>Every tool you own sees part of a key’s life</h2></div>
  <dl class="fit"><div><dt>Leak scanners</dt><dd>read your code.</dd></div><div><dt>Secret managers</dt><dd>hold what you put in them.</dd></div><div><dt>Provider dashboards</dt><dd>show you the bill.</dd></div><div><dt>KeyShift</dt><dd>follows each key from the file, to the host, to the invoice, and never holds a usable one.</dd></div></dl></div></section>
 
 <section id="pricing" style="padding-top:0"><div class="in"><div class="head"><h2>Cheaper than one leaked key</h2><p class="lead">Start free with three keys. Upgrade when your team needs alerts, incidents and evidence.</p></div>
  <div class="plans">
-  <div class="plan"><h3>Free</h3><div class="big">$0</div><p>for your first three keys</p><ul><li>Scan up to 3 keys at a time</li><li>Track up to 3 keys</li><li>Rotation reminders by email</li></ul><a class="btn line" href="/sign-up">Start free</a></div>
-  <div class="plan"><h3>Startup</h3><div class="big">$19</div><p>a month, for the whole team</p><ul><li>Unlimited scans, keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode for hosts, packages, CI and vendors</li><li>Caps and worst-case loss</li><li>Spend runner and Monday digest</li><li>Team workspaces</li></ul><a class="btn" href="/sign-up">Start with Startup</a></div>
+  <div class="plan"><h3>Free</h3><div class="big">$0</div><p>for your first three keys</p><ul><li>Scan files and GitHub repos, 3 keys at a time</li><li>Track up to 3 keys</li><li>Rotation reminders by email</li></ul><a class="btn line" href="/sign-up">Start free</a></div>
+  <div class="plan"><h3>Startup</h3><div class="big">$19</div><p>a month, for the whole team</p><ul><li>Unlimited scans, keys and hosts</li><li>Repos checked again on every change</li><li>Spend spike alerts in Slack</li><li>Incident mode for hosts, packages, CI and vendors</li><li>Caps and worst-case loss</li><li>Spend runner and Monday digest</li><li>Team workspaces</li></ul><a class="btn" href="/sign-up">Start with Startup</a></div>
   <div class="plan"><h3>Growth</h3><div class="big">$49</div><p>a month, when customers ask for proof</p><ul><li>Everything in Startup</li><li>Tamper-evident audit log</li><li>Evidence export in PDF and CSV for security questionnaires</li><li>Coming: auto-rotation, host connectors, SSO</li></ul><a class="btn line" href="/sign-up">Start with Growth</a></div>
  </div></div></section>
 
@@ -453,6 +452,8 @@ const DETECTORS = [
   { provider: 'perplexity',  pattern: /pplx-[A-Za-z0-9]{40,}/g },
   { provider: 'together',    pattern: /tgp_v1_[A-Za-z0-9_\-]{30,}/g },
   { provider: 'fireworks',   pattern: /fw_[A-Za-z0-9]{20,}/g },
+  { provider: 'elevenlabs',  pattern: /\bsk_[a-f0-9]{48}\b/g },
+  { provider: 'supabase',    pattern: /sb_secret_[A-Za-z0-9_\-]{20,}/g },
   { provider: 'stripe',      pattern: /(?:sk|rk)_live_[A-Za-z0-9]{20,}/g },
   { provider: 'aws',         pattern: /AKIA[0-9A-Z]{16}/g },
   { provider: 'github',      pattern: /(?:ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{30,}/g },
@@ -470,13 +471,23 @@ const NAME_RULES = [
 ];
 const PUBLIC_PREFIX = /^(NEXT_PUBLIC_|VITE_|EXPO_PUBLIC_|REACT_APP_|NUXT_PUBLIC_|PUBLIC_|GATSBY_)/;
 const PLACEHOLDER = /x{6,}|your[_-]?(api|key)|example|changeme|<[^>]*>|\.\.\.|\$\{[^}]*\}|^\$[A-Za-z_]/i;
-const NON_AI = new Set(['stripe','aws','github','database','supabase']);
+/* Values that are never a live key: filler, code that only refers to a key, and local databases with stock passwords. */
+const FAKE = /(.)\1{5,}|1234567890|0123456789|abcdefghij|dummy|fake|placeholder|redacted|replace[_-]?me|insert[_-]/i;
+const NOT_A_VALUE = /^(?:https?:|arn:|op:|vault:|file:|projects\/|secrets?\/|\.{0,2}\/)|^[a-z]+(?:[_-][a-z]+)*[_-]?v?\d{0,2}$/i;
+const LOCAL_DB = /@(?:localhost|127\.|0\.0\.0\.0|\[::1\]|host\.docker\.internal)|:(?:postgres|password|passwd|pass|root|admin|secret|user|test|pw|mysecretpassword)@/i;
+const WEB_GOOGLE = /authDomain|firebaseapp\.com|messagingSenderId|firebase_url|current_key|maps\.googleapis\.com/;
+const NON_AI = new Set(['stripe','aws','github','database','supabase','google']);
 const CODE_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|go|rb|java|kt|swift|php|rs|cs|json|ya?ml|toml|ipynb|sh|vue|svelte)$/i;
 const PREFIX_RE = /^(sk-ant-(?:api|admin)\d{2}|sk-or-v1|sk-proj|sk-svcacct|sk-admin|gsk|xai|AIza|r8|hf|pplx|tgp_v1|fw|sk_live|rk_live|AKIA|ghp|gho|ghs|github_pat|postgresql|postgres|mysql|mongodb\+srv|mongodb|redis|sk)/;
-const LABELS = {openai:'OpenAI',anthropic:'Anthropic',gemini:'Google Gemini',openrouter:'OpenRouter',groq:'Groq',xai:'xAI',replicate:'Replicate',huggingface:'Hugging Face',perplexity:'Perplexity',together:'Together',fireworks:'Fireworks',elevenlabs:'ElevenLabs',fal:'fal',deepseek:'DeepSeek',mistral:'Mistral',cohere:'Cohere',higgsfield:'Higgsfield',runway:'Runway',stability:'Stability',supabase:'Supabase service role',stripe:'Stripe',aws:'AWS',github:'GitHub',database:'Database URL'};
+const LABELS = {google:'Google (Firebase or Maps)',openai:'OpenAI',anthropic:'Anthropic',gemini:'Google Gemini',openrouter:'OpenRouter',groq:'Groq',xai:'xAI',replicate:'Replicate',huggingface:'Hugging Face',perplexity:'Perplexity',together:'Together',fireworks:'Fireworks',elevenlabs:'ElevenLabs',fal:'fal',deepseek:'DeepSeek',mistral:'Mistral',cohere:'Cohere',higgsfield:'Higgsfield',runway:'Runway',stability:'Stability',supabase:'Supabase service role',stripe:'Stripe',aws:'AWS',github:'GitHub',database:'Database URL'};
 
 function nameRule(name){ if(!name) return null; const u=name.toUpperCase(); for(const [re,p] of NAME_RULES) if(re.test(u)) return p; return null; }
 
+/* A value matched only by its variable name must also look like a key: one unbroken token with letters and digits, not an expression. */
+function looksLikeKey(v){
+  return /^[A-Za-z0-9_\-.:+\/=~]{16,}$/.test(v) && /\d/.test(v) && /[A-Za-z]/.test(v) && new Set(v).size>=5
+    && !NOT_A_VALUE.test(v) && (!v.includes('.') || v.startsWith('eyJ'));
+}
 function lineAt(text, idx){
   const start = text.lastIndexOf('\n', idx-1)+1;
   let end = text.indexOf('\n', idx); if(end<0) end=text.length;
@@ -513,9 +524,9 @@ async function scanText(text, source, hash){
     }
   }
   // variable-name fallback
-  const lineRe=/^[ \t]*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*["']?([^\s"'#]+)["']?/gm; let m;
+  const lineRe=/^[ \t]*[{,]?[ \t]*(?:export\s+)?(?:(?:const|let|var)\s+)?["']?([A-Za-z_][A-Za-z0-9_]*)["']?[ \t]*[=:][ \t]*["']?([^\s"'#]+)["']?/gm; let m;
   while((m=lineRe.exec(text))){
-    const name=m[1], val=m[2]; if(!/KEY|TOKEN|SECRET/i.test(name) || val.length<16) continue;
+    const name=m[1], val=m[2].replace(/[,;]+$/,''); if(!/KEY|TOKEN|SECRET/i.test(name) || !looksLikeKey(val)) continue;
     const p=nameRule(name); if(!p) continue;
     const s=m.index+m[0].lastIndexOf(val), e=s+val.length;
     if(overlaps(s,e)) continue;
@@ -523,14 +534,17 @@ async function scanText(text, source, hash){
   }
   const out=new Map();
   for(const r of raw){
-    if(PLACEHOLDER.test(r.value)) continue;
+    if(PLACEHOLDER.test(r.value) || FAKE.test(r.value) || (r.provider==='database' && LOCAL_DB.test(r.value))) continue;
     const {line,col,lineNo}=lineAt(text,r.idx);
     const {name,envStyle}=readName(line,col);
     let provider=r.provider; const nr=nameRule(name);
     if(nr && (r.generic || r.byName)) provider=nr;
+    // Firebase and Maps web keys are meant to be in the page: listed, never called exposed.
+    const web = r.value.startsWith('AIza') && nr!=='gemini' && (/FIREBASE|MAPS/i.test(name||'') || WEB_GOOGLE.test(text.slice(Math.max(0,r.idx-400),r.idx+500)));
+    if(web) provider='google';
     let exposure=null;
-    if(name && PUBLIC_PREFIX.test(name)) exposure='public';
-    const hard = CODE_EXT.test(source||'') || (!envStyle && looksLikeCode(line,col,r.value.length));
+    if(!web && name && PUBLIC_PREFIX.test(name)) exposure='public';
+    const hard = !web && (CODE_EXT.test(source||'') || (!envStyle && looksLikeCode(line,col,r.value.length)));
     const fingerprint = await hash(r.value);
     const f = { provider, isAI: !NON_AI.has(provider), fingerprint, prefix: r.byName?null:prefixOf(r.value), last4: r.value.slice(-4), locations: [] };
     r.value=null; // drop the raw value
@@ -590,9 +604,8 @@ function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'
 
 function rowHTML(f){
   const loc=f.locations[0], places=f.locations.map(l=>esc(l.source)+':'+l.line).join(', ');
-  const st=f.public?['bad','In the browser']:f.hardcoded?['warn','In code']:['','Server-side'];
-  const lk=leakHits?(leakHits.has(f.fingerprint)?'<small class="lk hit">in a known-leak list</small>':'<small class="lk miss">not found in the leak list</small>'):'';
-  return `<div class="krow ${f.public?'bad':''}">${window.ksGlyph(f.fingerprint)}<div><b>${esc(loc.variable||LABELS[f.provider]||f.provider)}</b><small>${esc(LABELS[f.provider]||f.provider)} · ${esc((f.prefix||'')+'…'+f.last4)} · ${places}</small>${lk}</div><span class="tag ${st[0]}">${st[1]}</span></div>`;
+  const st=f.public?['bad','In the browser']:f.hardcoded?['warn','In code']:f.provider==='google'?['','Meant to be public']:['','Server-side'];
+  return `<div class="krow ${f.public?'bad':''}">${window.ksGlyph(f.fingerprint)}<div><b>${esc(loc.variable||LABELS[f.provider]||f.provider)}</b><small>${esc(LABELS[f.provider]||f.provider)} · ${esc((f.prefix||'')+'…'+f.last4)} · ${places}</small></div><span class="tag ${st[0]}">${st[1]}</span></div>`;
 }
 function render(){
   const ai=current.filter(f=>f.isAI), other=current.filter(f=>!f.isAI);
@@ -605,7 +618,7 @@ function render(){
     : pub ? `${pub} key${pub>1?'s are':' is'} readable by anyone who opens your site. Rotate and move ${pub>1?'them':'it'} server-side first.`
     : hard ? `${hard} key${hard>1?'s are':' is'} written into code. Move to an environment variable and rotate.`
     : 'Every key stays on the server. Next step: put them on a rotation schedule.';
-  const risky=f=>keyScore(f)>0||(leakHits&&leakHits.has(f.fingerprint));
+  const risky=f=>keyScore(f)>0;
   /* Free: the 3 riskiest keys of a scan are listed; the totals above still count every key. */
   const free=new Set([...current].sort((a,b)=>keyScore(b)-keyScore(a)||b.isAI-a.isAI).slice(0,3));
   const locked=current.length-free.size; $('locked').hidden=!locked;
@@ -614,11 +627,11 @@ function render(){
     el.innerHTML = shown.map(rowHTML).join('') + (hidden?`<div class="empty">${hidden} healthy ${hidden>1?'keys':'key'} hidden.</div>`:'') + (!all.length?'<div class="empty">None found.</div>':''); };
   list(ai,$('aiList')); list(other,$('otherList'));
   $('roLabel').textContent='Read-out · baseline'+(isSample?' · sample':'');
-  $('blast').hidden=!current.length; $('leakBox').hidden=!current.length;
+  $('blast').hidden=!current.length;
   $('blastLine').innerHTML=`Everything in this file is readable by any code that runs in this service: <b>${ai.length} AI key${ai.length===1?'':'s'}, ${other.length} other secret${other.length===1?'':'s'}</b>.`;
   drawCard(score,level,ai.length,pub,hard,[...new Set(ai.map(f=>LABELS[f.provider]||f.provider))]);
 }
-let cardMode='exposure', leakHits=null, leakFound=0;
+let cardMode='exposure';
 function drawCard(score,level,ai,pub,hard,providers){
   const c=document.createElement('canvas'), W=1200,H=630; c.width=W;c.height=H; const g=c.getContext('2d');
   if(cardMode==='blast') return drawBlast(c,g,W,H,ai,current.filter(f=>!f.isAI).length,providers);
@@ -637,7 +650,7 @@ function drawCard(score,level,ai,pub,hard,providers){
   const prov=providers.length?providers.join(' · '):'No AI keys found'; g.fillText(prov.length>60?prov.slice(0,58)+'…':prov,480,500);
   g.fillStyle='#A3A3A3'; g.font='500 22px '+mono; g.fillText('Scanned in the browser. Nothing left the tab.'+(CONFIG.domain?'  '+CONFIG.domain:''),72,570);
   $('cardImg').src=c.toDataURL('image/png'); drawCard.canvas=c;
-  cardText=`My AI key exposure (KeyShift baseline): ${score}/100, ${level}. ${ai} AI keys found, ${pub} shipped to the browser, ${hard} hardcoded. Providers: ${providers.join(', ')||'none'}.`+(leakHits?` ${leakFound} found in a known-leak list.`:'')+` Scanned locally, nothing left the browser.`;
+  cardText=`My AI key exposure (KeyShift baseline): ${score}/100, ${level}. ${ai} AI keys found, ${pub} shipped to the browser, ${hard} hardcoded. Providers: ${providers.join(', ')||'none'}.`+` Scanned locally, nothing left the browser.`;
 }
 /* Second card: what any code running in this service could read. Counts and provider names only. */
 function drawBlast(c,g,W,H,ai,other,providers){
@@ -658,30 +671,6 @@ function setCard(mode){ cardMode=mode; $('cardExposure').setAttribute('aria-pres
 $('cardExposure').addEventListener('click',()=>setCard('exposure'));
 $('cardBlast').addEventListener('click',()=>setCard('blast'));
 
-/* Opt-in known-leak check (k-anonymity): one request per unique key, path = 5 hex characters of SHA-256(key), no body, no query, no cookies.
-   The full hash never leaves this tab; the comparison with the returned suffixes happens here. */
-$('leakBtn').addEventListener('click', async ()=>{
-  const fps=[...new Set(current.map(f=>f.fingerprint))]; if(!fps.length) return;
-  $('leakBtn').disabled=true; $('leakOut').textContent='Checking…';
-  try{
-    const hits=new Set(), buckets=new Map();
-    for(const fp of fps){
-      const pre=fp.slice(0,5);
-      if(!buckets.has(pre)){
-        const res=await fetch(KS_ORIGIN+'/api/leak/v1/range/'+pre,{method:'GET',credentials:'omit',referrerPolicy:'no-referrer',mode:'cors',cache:'default'});
-        if(!res.ok) throw new Error('lookup failed');
-        buckets.set(pre,new Set((await res.text()).split('\n').map(x=>x.trim().toLowerCase()).filter(Boolean)));
-      }
-      if(buckets.get(pre).has(fp.slice(5))) hits.add(fp);
-    }
-    leakHits=hits; leakFound=hits.size;
-    $('leakOut').textContent = hits.size
-      ? `${hits.size} ${hits.size===1?'key appears':'keys appear'} in a list of publicly exposed keys. Treat ${hits.size===1?'it':'them'} as exposed and rotate now.`
-      : 'Not found in our list. That does not mean the keys are safe. The list only covers exposures we know about.';
-    render();
-  }catch{ $('leakOut').textContent='The leak check could not be reached. Nothing else was sent; try again later.'; }
-  finally{ $('leakBtn').disabled=false; }
-});
 /* Optional scan counter: only when the visitor ticks it, and the body is the number 1. */
 function countScan(){ if($('countScan').checked){ fetch(KS_ORIGIN+'/api/metrics/scan',{method:'POST',body:'1',credentials:'omit',referrerPolicy:'no-referrer',mode:'cors',keepalive:true}).catch(()=>{}); } }
 
@@ -689,7 +678,7 @@ async function runScan(texts){
   const all=new Map();
   for(const {text,source} of texts){ for(const f of await scanText(text,source,sha256)){
     if(all.has(f.fingerprint)){ const g=all.get(f.fingerprint); g.locations.push(...f.locations); g.public=g.public||f.public; g.hardcoded=g.hardcoded||f.hardcoded; } else all.set(f.fingerprint,f); } }
-  current=[...all.values()]; leakHits=null; leakFound=0; $('leakOut').textContent=''; render();
+  current=[...all.values()]; render();
   $('roTime').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 }
 $('scanBtn').addEventListener('click', async ()=>{

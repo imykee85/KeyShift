@@ -98,9 +98,9 @@ export default function Scan() {
                   <div className="iname">{f.locations[0]?.variable ?? PROVIDERS[f.provider]}</div>
                   <div className="imeta"><span>{PROVIDERS[f.provider]}{f.isAI ? "" : " · other secret"}</span><span className="mono">{(f.prefix ?? "") + "…" + f.last4}</span><span>{f.locations.map((l) => `${l.source}:${l.line}`).join(", ")}</span></div>
                 </div>
-                <div className="row-btns">{f.public && <span className="pill crit">In the browser</span>}{f.hardcoded && <span className="pill warn">In code</span>}{!f.public && !f.hardcoded && <span className="pill">Server-side</span>}</div>
+                <div className="row-btns">{f.public && <span className="pill crit">In the browser</span>}{f.hardcoded && <span className="pill warn">In code</span>}{!f.public && !f.hardcoded && <span className="pill">{f.provider === "google" ? "Meant to be public" : "Server-side"}</span>}</div>
               </label>
-            )) : <div className="empty">No keys found. Placeholders like your_api_key are ignored.</div>}
+            )) : <div className="empty">No keys found. Placeholders, code that only refers to a key, and local test databases are ignored.</div>}
           </div>
           {locked > 0 && <div className="notice info" style={{ marginTop: 12 }}><span>{locked} more {locked === 1 ? "key" : "keys"} found. The free plan lists 3 per scan.</span><a className="btn primary small" href="/app/settings#plan">Upgrade</a></div>}
         </section>

@@ -77,3 +77,9 @@ test("B9 the package ships only its own files, with no dependencies or install s
   const files = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json"], { cwd: new URL("../packages/cli/", import.meta.url).pathname, encoding: "utf8" }))[0].files.map((f) => f.path).sort();
   assert.deepEqual(files, ["LICENSE", "README.md", "keyshift.mjs", "package.json"]);
 });
+
+test("the download people run is exactly this code", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ks-tgz-"));
+  execFileSync("tar", ["xzf", new URL("../public/keyshift.tgz", import.meta.url).pathname, "-C", dir]);
+  assert.equal(readFileSync(join(dir, "package/keyshift.mjs"), "utf8"), readFileSync(CLI, "utf8"), "run npm run pack:cli");
+});

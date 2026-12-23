@@ -17,7 +17,7 @@ const FIXTURES = [
   `{"anthropicKey": "sk-ant-api03-${r("Mn9", 30)}"}`,
   `OPENAI_API_KEY=sk-${"x".repeat(40)}\nOPENAI_API_KEY=your_api_key_here`,
   `FAL_KEY=${r("3f9a1c7e", 36)}:${r("b5d20e4f", 32)}\nHIGGSFIELD_API_KEY=${r("Qr2St", 40)}`,
-  `STRIPE_SECRET_KEY=sk_live_${r("Uv3", 30)}\nDATABASE_URL=postgresql://user:pass@host/db`,
+  `STRIPE_SECRET_KEY=sk_live_${r("Uv3", 30)}\nDATABASE_URL=postgresql://user:Hq7vRz2@db.acme.net/db`,
 ];
 
 test("the app's detector gives the same answers as the public scanner on every fixture", async () => {

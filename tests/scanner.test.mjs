@@ -41,7 +41,7 @@ test('7 name-only providers', async () => {
   assert.deepEqual(f.map(x => x.provider).sort(), ['fal', 'higgsfield']);
 });
 test('8 non-AI secrets are split out', async () => {
-  const f = await scan(`STRIPE_SECRET_KEY=sk_live_${r('Uv3', 30)}\nDATABASE_URL=postgresql://user:pass@host/db`);
+  const f = await scan(`STRIPE_SECRET_KEY=sk_live_${r('Uv3', 30)}\nDATABASE_URL=postgresql://user:Hq7vRz2@db.acme.net/db`);
   assert.equal(f.length, 2); assert.ok(f.every(x => !x.isAI));
 });
 test('9 the same key twice is one finding with two locations', async () => {

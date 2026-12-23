@@ -22,6 +22,7 @@ export async function demoApi<T>(path: string, body: Obj | undefined, fail: (m: 
   }
   const id = path.match(/^\/api\/keys\/([^/]+)$/)?.[1];
   if (id) { const k = keys().find((x) => x.id === id); if (k) return clone({ key: { ...k, ...moved.detail[id] } }); }
+  if (path === "/api/github/watch") return clone({ onPush: true, repos: [] });
   if (path === "/api/github/repos") return clone({ accounts: [] });
   if (moved.get[path]) return clone(moved.get[path]);
   throw fail("Not part of this preview.");

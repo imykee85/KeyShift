@@ -18,7 +18,7 @@ function rotation(k: KeyView) {
 
 export default function Keys() {
   const router = useRouter();
-  const { data, error } = useApi<{ keys: KeyView[] }>("/api/keys");
+  const { data, error } = useApi<{ keys: KeyView[] }>("/api/keys", true);
   const [filter, setFilter] = useState<Filter>("ai");
   const [showHealthy, setShowHealthy] = useState(false);
   if (error) return <ErrorNote error={error} />;
@@ -40,11 +40,11 @@ export default function Keys() {
             <thead><tr><th>Key</th><th>Lives on</th><th>Rotation</th><th>30-day spend</th><th>Trend</th><th style={{ textAlign: "right" }}>Risk</th></tr></thead>
             <tbody>
               {keys.map((k) => (
-                <tr key={k.id} className={`link ${k.risk.level === "Critical" || k.public ? "is-hot" : ""}`} onClick={() => router.push(`/app/keys/${k.id}`)}>
+                <tr key={k.id} className={`link ${k.risk.level === "Critical" || k.public || k.publicRepo ? "is-hot" : ""}`} onClick={() => router.push(`/app/keys/${k.id}`)}>
                   <td><KeyGlyph seed={k.fingerprint} /><div><Link href={`/app/keys/${k.id}`} className="iname" style={{ textDecoration: "none" }}>{k.label}</Link><div className="imeta"><span>{k.providerName}</span><span className="mono">{masked(k)}</span></div></div></td>
-                  <td>{k.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}{k.public && <> <span className="pill crit">browser</span></>}{k.openIncidents > 0 && <> <span className="pill crit">incident</span></>}{k.hardcoded && <> <span className="pill warn">code</span></>}</td>
+                  <td>{k.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}{k.public && <> <span className="pill crit">browser</span></>}{k.openIncidents > 0 && <> <span className="pill crit">incident</span></>}{k.publicRepo ? <> <span className="pill crit">public repo</span></> : k.committed ? <> <span className="pill warn">in git</span></> : k.hardcoded && <> <span className="pill warn">code</span></>}</td>
                   <td>{rotation(k)}</td>
-                  <td className="num">{k.isAI ? `${fmtUsd(k.spend30)}` : <span className="muted">not an AI key</span>}</td>
+                  <td className="num">{k.isAI ? (k.spendAsOf ? fmtUsd(k.spend30) : <span className="muted">no data</span>) : <span className="muted">not an AI key</span>}</td>
                   <td className="trend">{k.isAI ? <Sparkline series={k.series} spike={k.activeSpike} /> : null}</td>
                   <td style={{ textAlign: "right" }}><RiskPill level={k.risk.level} score={k.risk.score} /></td>
                 </tr>

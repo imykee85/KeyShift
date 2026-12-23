@@ -9,6 +9,7 @@
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test --test-concurrency=1 tests/*.test.mjs tests/*.test.ts",
     "test:e2e": "node tests/e2e.mjs",
+    "pack:cli": "node scripts/pack-cli.mjs",
     "og": "node scripts/make-og.mjs",
     "postinstall": "prisma generate"
   },

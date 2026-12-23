@@ -1,48 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
+import { FakeGithub, fakeKey } from "./fake-github";
 
-const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs1", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
-process.env.GITHUB_APP_ID = "123";
-process.env.GITHUB_APP_SLUG = "keyshift-repo-scan";
-process.env.GITHUB_APP_PRIVATE_KEY = privateKey;
-
-const SECRET = "sk-proj-" + "Zq8wRt2Lm4Np".repeat(3) + "E2E9";
-const files: Record<string, string> = {
-  "src/a.ts": `const k = "${SECRET}";`,
-  "README.md": "nothing here",
-  "node_modules/x/index.js": `const k = "${SECRET}";`,
-  "logo.png": "binary",
-};
-
-test("scanRepo finds keys, keeps fingerprints only, and skips dependencies and binaries", async () => {
-  const seen: string[] = [];
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (url: string | URL) => {
-    const u = String(url);
-    seen.push(u);
-    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
-    if (u.endsWith("/access_tokens")) return json({ token: "ghs_test" });
-    if (u.includes("/git/trees/")) return json({ truncated: false, tree: Object.keys(files).map((p) => ({ path: p, type: "blob", sha: p, size: 100 })) });
-    if (/\/repos\/[^/]+\/[^/]+$/.test(u)) return json({ default_branch: "main" });
-    if (u.includes("/git/blobs/")) {
-      const path = decodeURIComponent(u.split("/git/blobs/")[1]);
-      return json({ encoding: "base64", content: Buffer.from(files[path] ?? "").toString("base64") });
-    }
-    return json({ message: "unexpected " + u }, 500);
-  }) as typeof fetch;
+test("scanRepo reads every file and the history, keeps fingerprints only, and skips dependencies and binaries", async () => {
+  const gh = new FakeGithub();
   try {
+    const inCode = fakeKey("sk-proj-"), inEnv = fakeKey("sk-ant-api03-", 90), old = fakeKey("gsk_", 52), deep = `${"nested-folder-name/".repeat(9)}config.py`;
+    gh.commit({ "src/a.ts": `const k = "${inCode}";\n`, ".env": `ANTHROPIC_API_KEY=${inEnv}\n`, "old.env": `GROQ_API_KEY=${old}\n`, "node_modules/x/index.js": `const k = "${fakeKey("sk-proj-")}";`, "logo.dat": "\0\0" + fakeKey("sk-proj-") });
+    gh.commit({ "old.env": null });
+    const many = Object.fromEntries(Array.from({ length: 900 }, (_, i) => [`lib/f${i}.ts`, `export const n = ${i};\n`]));
+    gh.commit({ ...many, [deep]: `OPENAI = "${inCode}"\n` });
     const { scanRepo } = await import("../src/lib/github-app");
-    const r = await scanRepo("42", "owner/repo");
-    assert.equal(r.findings.length, 1);
-    const f = r.findings[0];
-    assert.equal(f.provider, "openai");
-    assert.equal(f.locations.length, 1, "node_modules copy is skipped");
-    assert.equal(f.locations[0].source, "owner/repo:src/a.ts");
-    assert.equal(f.last4, SECRET.slice(-4));
-    assert.ok(!JSON.stringify(r).includes(SECRET), "raw key never in the result");
-    assert.ok(!seen.some((u) => u.includes("node_modules")), "dependency files are not fetched");
-  } finally {
-    globalThis.fetch = realFetch;
-  }
+    const r = await scanRepo("42", "acme/shop");
+    assert.equal(r.findings.length, 3);
+    assert.equal(r.commits, 3); assert.equal(r.files, 903, "all files, not the first 400"); assert.equal(r.complete, true);
+    const by = (p: string) => r.findings.find((f) => f.provider === p)!;
+    assert.deepEqual(by("openai").locations.map((l) => l.source).sort(), [`acme/shop:${deep}`, "acme/shop:src/a.ts"].sort(), "very long paths survive");
+    assert.ok(by("anthropic").committed && !by("anthropic").locations[0].inHistory && by("anthropic").locations[0].commitSha, "a committed .env is an exposure, with the commit that added it");
+    assert.ok(by("groq").locations[0].inHistory, "deleted from the files, found in history");
+    for (const v of [inCode, inEnv, old]) assert.ok(!JSON.stringify(r).includes(v), "raw key never in the result");
+  } finally { gh.close(); }
+});
+
+test("a GitHub failure is an error, never an empty 'no keys found'", async () => {
+  const gh = new FakeGithub();
+  try { gh.commit({ a: "x" }); const { scanRepo } = await import("../src/lib/github-app"); gh.down = true; await assert.rejects(scanRepo("42", "acme/shop")); } finally { gh.close(); }
 });

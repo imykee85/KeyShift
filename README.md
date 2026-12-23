@@ -27,7 +27,7 @@ Free: 3 keys per scan, up to 3 tracked keys, rotation reminders. Startup ($19/mo
 
 ## CLI
 
-`npx keyshift scan` finds keys in env files, agent and MCP configs and shell profiles on your machine, with no network call. See [`packages/cli`](packages/cli) and [`docs/privacy-design.md`](docs/privacy-design.md).
+`npx https://usekeyshift.dev/keyshift.tgz scan` finds keys in env files, agent and MCP configs and shell profiles on your machine, with no network call. See [`packages/cli`](packages/cli) and [`docs/privacy-design.md`](docs/privacy-design.md).
 
 The app stores only fingerprints, prefixes, last 4 characters, variable names and locations. The server also refuses any field that looks like a live key.
 

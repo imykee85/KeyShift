@@ -12,6 +12,8 @@ datasource db {
 
 model Org {
   githubInstalls GithubInstall[]
+  watchedRepos WatchedRepo[]
+  ignoredKeys IgnoredKey[]
   id                  String    @id
   name                String    @default("My workspace")
   plan                String    @default("free") // free | startup
@@ -80,6 +82,10 @@ model KeyLocation {
   agentReadable Boolean @default(false) @map("agent_readable")
   fileMode    String?  @map("file_mode")
   gitTracked  Boolean? @map("git_tracked")
+  inHistory   Boolean  @default(false) @map("in_history") // gone from the current files, still readable in git history
+  publicRepo  Boolean  @default(false) @map("public_repo")
+  commitSha   String?  @map("commit_sha")
+  committedAt DateTime? @map("committed_at")
   firstSeenAt DateTime @default(now()) @map("first_seen_at")
   lastSeenAt  DateTime @default(now()) @map("last_seen_at")
   @@unique([keyId, host, ref, varName])
@@ -246,4 +252,36 @@ model GithubInstall {
   createdAt      DateTime @default(now()) @map("created_at")
   @@unique([orgId, installationId])
   @@map("github_installs")
+}
+
+// Repos a workspace scanned: checked again on every push (webhook) and once a day (cron).
+model WatchedRepo {
+  id             String    @id @default(cuid())
+  orgId          String    @map("org_id")
+  org            Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  installationId String    @map("installation_id")
+  fullName       String    @map("full_name")
+  isPrivate      Boolean   @default(true) @map("is_private")
+  headSha        String?   @map("head_sha")
+  files          Int       @default(0)
+  commits        Int       @default(0)
+  complete       Boolean   @default(false) // false: the repo was too large to check everything
+  found          Int       @default(0) // keys found at the last full scan, tracked or not
+  lastScanAt     DateTime? @map("last_scan_at")
+  lastPushAt     DateTime? @map("last_push_at")
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  @@unique([orgId, fullName])
+  @@index([installationId, fullName])
+  @@map("watched_repos")
+}
+
+// Findings a person removed ("not a real key"): repo scans never add them back. Fingerprints only.
+model IgnoredKey {
+  orgId       String   @map("org_id")
+  org         Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fingerprint String
+  createdAt   DateTime @default(now()) @map("created_at")
+  @@id([orgId, fingerprint])
+  @@map("ignored_keys")
 }

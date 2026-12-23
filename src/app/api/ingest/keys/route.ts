@@ -2,6 +2,8 @@
 import { db } from "@/lib/db";
 import { body, handle, HttpError, json } from "@/lib/http";
 import { addKeys, parseNewKey } from "@/lib/inventory";
+import { after } from "next/server";
+import { runOrg } from "@/lib/alerts";
 import { sha256 } from "@/lib/secret-box";
 
 const ALLOWED = new Set(["provider", "fingerprint", "prefix", "last4", "host", "ref", "varName", "exposure", "context", "runtimeRef", "tool", "agentReadable", "fileMode", "gitTracked"]);
@@ -13,5 +15,7 @@ export const POST = handle(async (req: Request) => {
   const b = await body<{ keys?: Record<string, unknown>[] }>(req, 500_000);
   if (!Array.isArray(b.keys) || !b.keys.length || b.keys.length > 500) throw new HttpError(400, "Send 1 to 500 keys.");
   for (const k of b.keys) for (const f of Object.keys(k)) if (!ALLOWED.has(f)) throw new HttpError(400, `Unexpected field "${f.slice(0, 30)}".`);
-  return json(await addKeys(org.id, b.keys.map(parseNewKey), undefined, "cli"));
+  const r = await addKeys(org.id, b.keys.map(parseNewKey), undefined, "cli");
+  after(() => runOrg(org.id, new Date(), { digest: false }).catch(() => {}));
+  return json({ ...r, leakMatches: r.leakMatches.length });
 });

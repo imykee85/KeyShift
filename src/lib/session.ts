@@ -16,14 +16,15 @@ export async function session(): Promise<Session> {
   if (!a.userId) throw new HttpError(401, "Sign in first.");
   const orgId = a.orgId ?? a.userId;
   const isAdmin = !a.orgId || a.orgRole === "org:admin";
-  let name = "";
-  try { const u = await currentUser(); name = u?.fullName || u?.username || u?.primaryEmailAddress?.emailAddress?.split("@")[0] || ""; } catch {}
-  return ensure({ userId: a.userId, orgId, isAdmin, name });
+  let name = "", email = "";
+  try { const u = await currentUser(); email = u?.primaryEmailAddress?.emailAddress ?? ""; name = u?.fullName || u?.username || u?.primaryEmailAddress?.emailAddress?.split("@")[0] || ""; } catch {}
+  return ensure({ userId: a.userId, orgId, isAdmin, name }, email);
 }
 
-async function ensure(s: Session): Promise<Session> {
+/** Creates the workspace once. Its alerts go to the address of whoever opened it first, until they change it in Settings. */
+async function ensure(s: Session, email = ""): Promise<Session> {
   // Several requests from a new workspace's first page arrive together; a lost race to create the row is fine.
-  try { await db.org.upsert({ where: { id: s.orgId }, update: {}, create: { id: s.orgId } }); }
+  try { await db.org.upsert({ where: { id: s.orgId }, update: {}, create: { id: s.orgId, alertEmail: email || null } }); }
   catch (e) { if ((e as { code?: string }).code !== "P2002") throw e; }
   return s;
 }

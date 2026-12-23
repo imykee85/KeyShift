@@ -3,9 +3,9 @@
 Find AI provider keys on your machine: project `.env` files, agent and MCP configs (Claude, Cursor, VS Code, Windsurf, Zed, Codex, Gemini CLI), shell profiles and tool credential files.
 
 ```
-npx keyshift scan            # this folder plus known config locations in your home directory
-npx keyshift scan --no-home  # this folder only
-npx keyshift scan --json
+npx https://usekeyshift.dev/keyshift.tgz scan            # this folder plus known config locations in your home directory
+npx https://usekeyshift.dev/keyshift.tgz scan --no-home  # this folder only
+npx https://usekeyshift.dev/keyshift.tgz scan --json
 ```
 
 - **No network.** Without `--push` it makes no network call at all.

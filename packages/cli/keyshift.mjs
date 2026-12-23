@@ -24,6 +24,8 @@ const DETECTORS = [
   { provider: 'perplexity',  pattern: /pplx-[A-Za-z0-9]{40,}/g },
   { provider: 'together',    pattern: /tgp_v1_[A-Za-z0-9_\-]{30,}/g },
   { provider: 'fireworks',   pattern: /fw_[A-Za-z0-9]{20,}/g },
+  { provider: 'elevenlabs',  pattern: /\bsk_[a-f0-9]{48}\b/g },
+  { provider: 'supabase',    pattern: /sb_secret_[A-Za-z0-9_\-]{20,}/g },
   { provider: 'stripe',      pattern: /(?:sk|rk)_live_[A-Za-z0-9]{20,}/g },
   { provider: 'aws',         pattern: /AKIA[0-9A-Z]{16}/g },
   { provider: 'github',      pattern: /(?:ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{30,}/g },
@@ -41,13 +43,23 @@ const NAME_RULES = [
 ];
 const PUBLIC_PREFIX = /^(NEXT_PUBLIC_|VITE_|EXPO_PUBLIC_|REACT_APP_|NUXT_PUBLIC_|PUBLIC_|GATSBY_)/;
 const PLACEHOLDER = /x{6,}|your[_-]?(api|key)|example|changeme|<[^>]*>|\.\.\.|\$\{[^}]*\}|^\$[A-Za-z_]/i;
-const NON_AI = new Set(['stripe','aws','github','database','supabase']);
+/* Values that are never a live key: filler, code that only refers to a key, and local databases with stock passwords. */
+const FAKE = /(.)\1{5,}|1234567890|0123456789|abcdefghij|dummy|fake|placeholder|redacted|replace[_-]?me|insert[_-]/i;
+const NOT_A_VALUE = /^(?:https?:|arn:|op:|vault:|file:|projects\/|secrets?\/|\.{0,2}\/)|^[a-z]+(?:[_-][a-z]+)*[_-]?v?\d{0,2}$/i;
+const LOCAL_DB = /@(?:localhost|127\.|0\.0\.0\.0|\[::1\]|host\.docker\.internal)|:(?:postgres|password|passwd|pass|root|admin|secret|user|test|pw|mysecretpassword)@/i;
+const WEB_GOOGLE = /authDomain|firebaseapp\.com|messagingSenderId|firebase_url|current_key|maps\.googleapis\.com/;
+const NON_AI = new Set(['stripe','aws','github','database','supabase','google']);
 const CODE_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|go|rb|java|kt|swift|php|rs|cs|json|ya?ml|toml|ipynb|sh|vue|svelte)$/i;
 const PREFIX_RE = /^(sk-ant-(?:api|admin)\d{2}|sk-or-v1|sk-proj|sk-svcacct|sk-admin|gsk|xai|AIza|r8|hf|pplx|tgp_v1|fw|sk_live|rk_live|AKIA|ghp|gho|ghs|github_pat|postgresql|postgres|mysql|mongodb\+srv|mongodb|redis|sk)/;
-const LABELS = {openai:'OpenAI',anthropic:'Anthropic',gemini:'Google Gemini',openrouter:'OpenRouter',groq:'Groq',xai:'xAI',replicate:'Replicate',huggingface:'Hugging Face',perplexity:'Perplexity',together:'Together',fireworks:'Fireworks',elevenlabs:'ElevenLabs',fal:'fal',deepseek:'DeepSeek',mistral:'Mistral',cohere:'Cohere',higgsfield:'Higgsfield',runway:'Runway',stability:'Stability',supabase:'Supabase service role',stripe:'Stripe',aws:'AWS',github:'GitHub',database:'Database URL'};
+const LABELS = {google:'Google (Firebase or Maps)',openai:'OpenAI',anthropic:'Anthropic',gemini:'Google Gemini',openrouter:'OpenRouter',groq:'Groq',xai:'xAI',replicate:'Replicate',huggingface:'Hugging Face',perplexity:'Perplexity',together:'Together',fireworks:'Fireworks',elevenlabs:'ElevenLabs',fal:'fal',deepseek:'DeepSeek',mistral:'Mistral',cohere:'Cohere',higgsfield:'Higgsfield',runway:'Runway',stability:'Stability',supabase:'Supabase service role',stripe:'Stripe',aws:'AWS',github:'GitHub',database:'Database URL'};
 
 function nameRule(name){ if(!name) return null; const u=name.toUpperCase(); for(const [re,p] of NAME_RULES) if(re.test(u)) return p; return null; }
 
+/* A value matched only by its variable name must also look like a key: one unbroken token with letters and digits, not an expression. */
+function looksLikeKey(v){
+  return /^[A-Za-z0-9_\-.:+\/=~]{16,}$/.test(v) && /\d/.test(v) && /[A-Za-z]/.test(v) && new Set(v).size>=5
+    && !NOT_A_VALUE.test(v) && (!v.includes('.') || v.startsWith('eyJ'));
+}
 function lineAt(text, idx){
   const start = text.lastIndexOf('\n', idx-1)+1;
   let end = text.indexOf('\n', idx); if(end<0) end=text.length;
@@ -84,9 +96,9 @@ async function scanText(text, source, hash){
     }
   }
   // variable-name fallback
-  const lineRe=/^[ \t]*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*["']?([^\s"'#]+)["']?/gm; let m;
+  const lineRe=/^[ \t]*[{,]?[ \t]*(?:export\s+)?(?:(?:const|let|var)\s+)?["']?([A-Za-z_][A-Za-z0-9_]*)["']?[ \t]*[=:][ \t]*["']?([^\s"'#]+)["']?/gm; let m;
   while((m=lineRe.exec(text))){
-    const name=m[1], val=m[2]; if(!/KEY|TOKEN|SECRET/i.test(name) || val.length<16) continue;
+    const name=m[1], val=m[2].replace(/[,;]+$/,''); if(!/KEY|TOKEN|SECRET/i.test(name) || !looksLikeKey(val)) continue;
     const p=nameRule(name); if(!p) continue;
     const s=m.index+m[0].lastIndexOf(val), e=s+val.length;
     if(overlaps(s,e)) continue;
@@ -94,14 +106,17 @@ async function scanText(text, source, hash){
   }
   const out=new Map();
   for(const r of raw){
-    if(PLACEHOLDER.test(r.value)) continue;
+    if(PLACEHOLDER.test(r.value) || FAKE.test(r.value) || (r.provider==='database' && LOCAL_DB.test(r.value))) continue;
     const {line,col,lineNo}=lineAt(text,r.idx);
     const {name,envStyle}=readName(line,col);
     let provider=r.provider; const nr=nameRule(name);
     if(nr && (r.generic || r.byName)) provider=nr;
+    // Firebase and Maps web keys are meant to be in the page: listed, never called exposed.
+    const web = r.value.startsWith('AIza') && nr!=='gemini' && (/FIREBASE|MAPS/i.test(name||'') || WEB_GOOGLE.test(text.slice(Math.max(0,r.idx-400),r.idx+500)));
+    if(web) provider='google';
     let exposure=null;
-    if(name && PUBLIC_PREFIX.test(name)) exposure='public';
-    const hard = CODE_EXT.test(source||'') || (!envStyle && looksLikeCode(line,col,r.value.length));
+    if(!web && name && PUBLIC_PREFIX.test(name)) exposure='public';
+    const hard = !web && (CODE_EXT.test(source||'') || (!envStyle && looksLikeCode(line,col,r.value.length)));
     const fingerprint = await hash(r.value);
     const f = { provider, isAI: !NON_AI.has(provider), fingerprint, prefix: r.byName?null:prefixOf(r.value), last4: r.value.slice(-4), locations: [] };
     r.value=null; // drop the raw value
@@ -252,7 +267,7 @@ function report(r) {
   out.push("", "What to do:", ...[...advice].map((a) => `  - ${a}`));
   return out.join("\n");
 }
-const PROVIDER_LABEL = (p) => ({ openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", openrouter: "OpenRouter", groq: "Groq", xai: "xAI", replicate: "Replicate", huggingface: "Hugging Face", perplexity: "Perplexity", together: "Together", fireworks: "Fireworks", elevenlabs: "ElevenLabs", fal: "fal", deepseek: "DeepSeek", mistral: "Mistral", cohere: "Cohere", higgsfield: "Higgsfield", runway: "Runway", stability: "Stability", supabase: "Supabase service role", stripe: "Stripe", aws: "AWS", github: "GitHub", database: "Database URL" })[p] ?? p;
+const PROVIDER_LABEL = (p) => ({ google: "Google (Firebase or Maps)", openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", openrouter: "OpenRouter", groq: "Groq", xai: "xAI", replicate: "Replicate", huggingface: "Hugging Face", perplexity: "Perplexity", together: "Together", fireworks: "Fireworks", elevenlabs: "ElevenLabs", fal: "fal", deepseek: "DeepSeek", mistral: "Mistral", cohere: "Cohere", higgsfield: "Higgsfield", runway: "Runway", stability: "Stability", supabase: "Supabase service role", stripe: "Stripe", aws: "AWS", github: "GitHub", database: "Database URL" })[p] ?? p;
 
 /** The ONLY data --push sends, per finding. Documented in docs/privacy-design.md and checked by a test. */
 export function pushPayload(r, runtime) {

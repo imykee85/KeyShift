@@ -10,7 +10,7 @@ import { HBars, StackBar } from "@/components/charts";
 import { KeyField, KeyGlyph } from "@/components/KeyArt";
 
 export default function Overview() {
-  const { data, error } = useApi<{ keys: KeyView[] }>("/api/keys");
+  const { data, error } = useApi<{ keys: KeyView[] }>("/api/keys", true);
   const me = useApi<Me>("/api/me").data;
   if (error) return <ErrorNote error={error} />;
   if (!data) return <p className="muted">Loading…</p>;
@@ -24,7 +24,7 @@ export default function Overview() {
     </>
   );
   const overdue = keys.filter((k) => k.risk.dueInDays === null || k.risk.dueInDays < 0).length;
-  const exposed = keys.filter((k) => k.public || k.hardcoded).length;
+  const exposed = keys.filter((k) => k.public || k.hardcoded || k.committed).length;
   const spikes = keys.filter((k) => k.activeSpike).length;
   const spend = keys.filter((k) => k.isAI).reduce((a, k) => a + k.spend30, 0);
   const attention = keys.filter((k) => k.risk.score >= 30);
@@ -47,9 +47,12 @@ export default function Overview() {
   const trend = days.map((d) => perDay.get(d) ?? 0);
   const worst = [...keys].sort((a, b) => b.risk.score - a.risk.score)[0];
   const inBrowser = keys.filter((k) => k.public).length;
+  const inPublicRepo = keys.filter((k) => k.publicRepo).length, inGit = keys.filter((k) => k.committed).length;
   const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
   const hot = exposed > 0 || spikes > 0;
   const headline = inBrowser ? n(inBrowser, "key is readable by anyone who opens your site.", "keys are readable by anyone who opens your site.")
+    : inPublicRepo ? n(inPublicRepo, "key is in a public GitHub repo.", "keys are in a public GitHub repo.")
+    : inGit ? n(inGit, "key is readable in your git history.", "keys are readable in your git history.")
     : exposed ? n(exposed, "key is written into your code.", "keys are written into your code.")
     : spikes ? n(spikes, "key is spending far more than usual.", "keys are spending far more than usual.")
     : overdue ? n(overdue, "key is due for rotation.", "keys are due for rotation.") : "Every key is in good shape.";
@@ -63,7 +66,7 @@ export default function Overview() {
       <KeyField seed={worst.fingerprint} tail={worst.last4} hot={hot}>
         <h1>{headline}</h1>
         <div className="grow">
-          <div><div className="iname">{worst.label} …{worst.last4}</div><p>{worst.risk.score >= 30 ? (worst.risk.reasons.find((r) => /browser|code|spik|spend jump/i.test(r)) ?? worst.risk.reasons[0]) : `${worst.providerName}. Nothing to fix right now.`}</p></div>
+          <div><div className="iname">{worst.label} …{worst.last4}</div><p>{worst.risk.score >= 30 ? (worst.risk.reasons.find((r) => /browser|repo|git|code|spik|spend jump/i.test(r)) ?? worst.risk.reasons[0]) : `${worst.providerName}. Nothing to fix right now.`}</p></div>
           <div className="row-btns"><Link className="btn primary" href={`/app/keys/${worst.id}`}>{worst.risk.score >= 30 ? "Fix this one first" : "Open this key"}</Link><Link className="btn" href="/app/scan">Scan</Link></div>
         </div>
       </KeyField>
@@ -78,13 +81,14 @@ export default function Overview() {
       <section>
         <div className="head" style={{ marginBottom: 22 }}><h2 style={{ fontSize: 30 }}>Next to rotate</h2><Link className="btn small" href="/app/keys">All keys</Link></div>
         <div className="rail">{queue.map((k) => { const d = k.risk.dueInDays; return (
-          <Link key={k.id} className={`hang ${d === null || d < 0 ? "is-hot" : ""}`} href={`/app/keys/${k.id}`}><i /><KeyGlyph seed={k.fingerprint} hang /><b>{k.label.split("_").map((w, i) => <span key={i}>{i > 0 && <>_<wbr /></>}{w}</span>)}</b><small className={d === null || d < 0 ? "crit" : d === 0 ? "warn" : ""}>{d === null ? "never rotated" : d < 0 ? `${-d} day${d === -1 ? "" : "s"} overdue` : d === 0 ? "due today" : `in ${d} day${d === 1 ? "" : "s"}`}</small></Link>); })}</div>
+          <Link key={k.id} className={`hang ${d === null || d < 0 ? "is-hot" : ""}`} href={`/app/keys/${k.id}`}><i /><KeyGlyph seed={k.fingerprint} hang /><b>{k.label.split("_").map((w, i) => <span key={i}>{i > 0 && <>_<wbr /></>}{w}</span>)}</b><small className={d === null || d < 0 ? "crit" : d === 0 ? "warn" : ""}>{d === null ? "no date on record" : d < 0 ? `${-d} day${d === -1 ? "" : "s"} overdue` : d === 0 ? "due today" : `in ${d} day${d === 1 ? "" : "s"}`}</small></Link>); })}</div>
       </section>
 
       <div className="grid2">
         <section className="panel">
           <div className="panel-h"><h2>AI spend, 30 days</h2></div>
-          <div className="big" style={{ margin: "4px 0 24px" }}>{fmtUsd(spend)}</div>
+          <div className="big" style={{ margin: "4px 0 24px" }}>{keys.some((k) => k.spendAsOf) ? fmtUsd(spend) : "No data yet"}</div>
+          {!keys.some((k) => k.spendAsOf) && <p className="muted">Spend comes from your own runner or a CSV. <Link href="/app/settings#runner">Set it up</Link></p>}
           <div className="days" role="img" aria-label={`Daily AI spend, highest day ${fmtUsd(peak)}`}>{trend.map((v, i) => <i key={days[i]} className={usual > 0 && v > usual * 2 && v - usual > 5 ? "hot" : ""} style={{ height: `${(v / peak) * 100}%` }} title={`${days[i]}: ${fmtUsd(v)}`} />)}</div>
           <div className="axis"><span>{days[0]}</span><span>Today</span></div>
         </section>
@@ -101,7 +105,7 @@ export default function Overview() {
           <div className="panel-h"><h2>Needs attention</h2><span className="label">{attention.length} of {keys.length}</span></div>
           <div className="list">
             {attention.length ? attention.slice(0, 12).map((k) => (
-              <Link key={k.id} href={`/app/keys/${k.id}`} className={`item ${k.risk.level === "Critical" || k.public ? "is-hot" : ""}`}>
+              <Link key={k.id} href={`/app/keys/${k.id}`} className={`item ${k.risk.level === "Critical" || k.public || k.publicRepo ? "is-hot" : ""}`}>
                 <KeyGlyph seed={k.fingerprint} />
                 <div style={{ minWidth: 0 }}><div className="iname">{k.label}</div><div className="imeta"><span>{k.risk.reasons[0]}</span></div></div>
                 <RiskPill level={k.risk.level} score={k.risk.score} />
@@ -115,7 +119,7 @@ export default function Overview() {
             <div className="list">
               {[...byHost.entries()].sort((a, b) => b[1].length - a[1].length).map(([h, ks]) => (
                 <div key={h} className="item two">
-                  <div><b>{HOSTS[h]?.label ?? h}</b><div className="imeta"><span>{ks.length} key{ks.length === 1 ? "" : "s"}</span><span>{ks.filter((k) => k.public || k.hardcoded).length} exposed</span></div></div>
+                  <div><b>{HOSTS[h]?.label ?? h}</b><div className="imeta"><span>{ks.length} key{ks.length === 1 ? "" : "s"}</span><span>{ks.filter((k) => k.public || k.hardcoded || k.committed).length} exposed</span></div></div>
                   <Link className="btn small" href={`/app/incident?host=${h}`}>Run breach drill</Link>
                 </div>
               ))}

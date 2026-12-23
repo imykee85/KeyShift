@@ -12,7 +12,7 @@ Keyshift's rule: no usable key value is ever stored, logged, sent or put in a UR
 ## The app
 Per key it stores provider, fingerprint, format prefix, last 4, variable name, where it lives (host, project, runtime), owner, policy, rotation dates, cap state, playbook progress and daily dollar amounts. The server refuses any submitted field that looks like a live key.
 
-## The CLI (`npx keyshift scan`)
+## The CLI (`npx https://usekeyshift.dev/keyshift.tgz scan`)
 - **Reads:** project files named `.env*`, compose files, `.github/workflows/*.yml`, agent and MCP configs in the project (`.mcp.json`, `.cursor/`, `.vscode/`, `.claude/`, `.gemini/`, `.codex/`), and in your home directory: known AI-tool configs (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Zed, Codex, Gemini CLI), shell profiles (`.zshrc`, `.bashrc`, `.bash_profile`, `.profile`, `.zprofile`, fish) and `~/.aws/credentials`, `.npmrc`, `.pypirc`, `.netrc`. It runs `git` locally to see whether a file is tracked or ignored. Files over 2 MB are skipped.
 - **Prints:** provider, variable, `prefix…last4`, file, line, tool and flags. Never a value. Nothing is written to disk.
 - **Network:** none, unless you pass `--push`.

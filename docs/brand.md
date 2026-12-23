@@ -12,7 +12,7 @@ Source file: `docs/brand/logo-key-nodes.jpg` (white background, black mark with 
 - Minimum size: 24 px tall on screens, 8 mm in print.
 
 ### Wordmark
-Write the name as **KeyShift**: capital K and S. The command-line package stays lowercase (`npx keyshift`).
+Write the name as **KeyShift**: capital K and S. The command-line package stays lowercase (`keyshift`).
 
 ## Colour
 - Ink: `#141414` (light theme), `#F2F2F0` (dark theme text)

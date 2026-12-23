@@ -4,12 +4,13 @@ import { HttpError } from "./http";
 import { FREE_KEY_LIMIT, isPaid } from "./plan";
 import { containsSecret, NON_AI, PREFIXES, PROVIDERS } from "./core/detect";
 import { HOSTS } from "./core/playbook";
-import { flaggedDays, riskOf, type Risk } from "./core/risk";
+import { daysBetween, flaggedDays, riskOf, type Risk } from "./core/risk";
 import { effectiveCap, suggestedCap, type CapStatus } from "./core/caps";
 import { audit } from "./audit";
 import { inCorpus } from "./leak";
 
 const DAY = 86_400_000;
+export const daysBetweenDates = (a: string, b: Date) => daysBetween(new Date(a), b);
 export const dayStr = (d: Date) => d.toISOString().slice(0, 10);
 export const utcDay = (s: string) => { const d = new Date(s + "T00:00:00Z"); if (Number.isNaN(d.getTime()) || dayStr(d) !== s) throw new HttpError(400, `"${s}" is not a date (YYYY-MM-DD).`); return d; };
 
@@ -23,7 +24,7 @@ export function cleanText(v: unknown, max: number, field: string, required = fal
   return s;
 }
 
-export interface NewKey { provider: string; fingerprint: string; prefix?: string | null; last4: string; label?: string; host: string; ref: string; varName?: string | null; exposure?: string | null; context?: string; runtimeRef?: string | null; tool?: string | null; agentReadable?: boolean; fileMode?: string | null; gitTracked?: boolean | null }
+export interface NewKey { provider: string; fingerprint: string; prefix?: string | null; last4: string; label?: string; host: string; ref: string; varName?: string | null; exposure?: string | null; context?: string; runtimeRef?: string | null; tool?: string | null; agentReadable?: boolean; fileMode?: string | null; gitTracked?: boolean | null; inHistory?: boolean; publicRepo?: boolean; commitSha?: string | null; committedAt?: Date | null }
 
 export function parseNewKey(x: Record<string, unknown>): NewKey {
   const provider = cleanText(x.provider, 40, "Provider", true)!;
@@ -50,6 +51,7 @@ export function parseNewKey(x: Record<string, unknown>): NewKey {
   return { provider, fingerprint, prefix, last4, label: cleanText(x.label, 120, "Label") ?? undefined, host, ref, varName, exposure, context, runtimeRef: cleanText(x.runtimeRef, 200, "Runtime") || ref, tool, agentReadable: x.agentReadable === true, fileMode, gitTracked: typeof x.gitTracked === "boolean" ? x.gitTracked : null };
 }
 
+const repo = (k: NewKey) => ({ inHistory: k.inHistory ?? false, publicRepo: k.publicRepo ?? false, commitSha: k.commitSha ?? null, committedAt: k.committedAt ?? null });
 /** Adds keys (or new locations of known keys). Free workspaces stop at FREE_KEY_LIMIT keys. Returns ids of keys found in the known-leak list. */
 export async function addKeys(orgId: string, items: NewKey[], ownerName?: string, actor?: string) {
   const org = await db.org.findUniqueOrThrow({ where: { id: orgId } });
@@ -72,12 +74,12 @@ export async function addKeys(orgId: string, items: NewKey[], ownerName?: string
       } else updated++;
       await tx.keyLocation.upsert({
         where: { keyId_host_ref_varName: { keyId: keyId!, host: k.host, ref: k.ref, varName: k.varName ?? "" } },
-        update: { lastSeenAt: new Date(), exposure: k.exposure ?? null, context: k.context, runtimeRef: k.runtimeRef, tool: k.tool, agentReadable: k.agentReadable, fileMode: k.fileMode, gitTracked: k.gitTracked },
-        create: { keyId: keyId!, host: k.host, ref: k.ref, varName: k.varName ?? "", exposure: k.exposure ?? null, context: k.context, runtimeRef: k.runtimeRef, tool: k.tool, agentReadable: k.agentReadable ?? false, fileMode: k.fileMode, gitTracked: k.gitTracked },
+        update: { lastSeenAt: new Date(), exposure: k.exposure ?? null, context: k.context, runtimeRef: k.runtimeRef, tool: k.tool, agentReadable: k.agentReadable, fileMode: k.fileMode, gitTracked: k.gitTracked, ...repo(k) },
+        create: { keyId: keyId!, host: k.host, ref: k.ref, varName: k.varName ?? "", exposure: k.exposure ?? null, context: k.context, runtimeRef: k.runtimeRef, tool: k.tool, agentReadable: k.agentReadable ?? false, fileMode: k.fileMode, gitTracked: k.gitTracked, ...repo(k) },
       });
     }
     return { added, updated };
-  });
+  }, { timeout: 30_000, maxWait: 10_000 });
   let leakMatches: string[] = [];
   if (org.leakCheck) {
     const hits = await inCorpus([...new Set(items.map((i) => i.fingerprint))]);
@@ -91,11 +93,11 @@ type KeyFull = Prisma.KeyGetPayload<{ include: typeof withAll }>;
 
 export interface KeyView {
   id: string; provider: string; providerName: string; isAI: boolean; label: string; prefix: string | null; last4: string; fingerprint: string;
-  ownerName: string | null; rotationDays: number; lastRotatedAt: string | null; status: string; playbook: Record<string, boolean>;
+  ownerName: string | null; createdAt: string; rotationDays: number; lastRotatedAt: string | null; status: string; playbook: Record<string, boolean>;
   cap: CapStatus; capUsd: number | null; capPeriod: string | null; capCheckedAt: string | null; capSource: string | null; suggestedCap: number | null; spendAsOf: string | null;
-  locations: { id: string; host: string; ref: string; varName: string | null; exposure: string | null; lastSeenAt: string; context: string; runtimeRef: string | null; tool: string | null; agentReadable: boolean; fileMode: string | null; gitTracked: boolean | null }[];
+  locations: { id: string; host: string; ref: string; varName: string | null; exposure: string | null; lastSeenAt: string; context: string; runtimeRef: string | null; tool: string | null; agentReadable: boolean; fileMode: string | null; gitTracked: boolean | null; inHistory: boolean; publicRepo: boolean; commitSha: string | null; committedAt: string | null }[];
   openIncidents: number;
-  hosts: string[]; public: boolean; hardcoded: boolean; spend30: number; series: { day: string; usd: number }[]; activeSpike: boolean; risk: Risk;
+  hosts: string[]; public: boolean; hardcoded: boolean; committed: boolean; publicRepo: boolean; spend30: number; series: { day: string; usd: number }[]; activeSpike: boolean; risk: Risk;
 }
 
 export function view(k: KeyFull, sensitivity: number, now = new Date(), openIncidents = 0): KeyView {
@@ -105,18 +107,19 @@ export function view(k: KeyFull, sensitivity: number, now = new Date(), openInci
   const activeSpike = [...flagged].some((d) => recent.has(d));
   const hosts = [...new Set(k.locations.map((l) => l.host))];
   const pub = k.locations.some((l) => l.exposure === "public"), hard = k.locations.some((l) => l.exposure === "hardcoded");
+  const committed = k.locations.some((l) => l.gitTracked === true), publicRepo = k.locations.some((l) => l.publicRepo);
   const cutoff = dayStr(new Date(now.getTime() - 30 * DAY));
   const cap = effectiveCap({ capStatus: k.capStatus, capVerifiedAt: k.capVerifiedAt }, now);
   const worldReadable = k.locations.some((l) => !!l.fileMode && (parseInt(l.fileMode, 8) & 0o004) !== 0);
   return {
     id: k.id, provider: k.provider, providerName: PROVIDERS[k.provider] ?? k.provider, isAI: k.isAI, label: k.label, prefix: k.prefix, last4: k.last4, fingerprint: k.fingerprint,
-    ownerName: k.ownerName, rotationDays: k.rotationDays, lastRotatedAt: k.lastRotatedAt ? dayStr(k.lastRotatedAt) : null, status: k.status,
+    ownerName: k.ownerName, createdAt: k.createdAt.toISOString(), rotationDays: k.rotationDays, lastRotatedAt: k.lastRotatedAt ? dayStr(k.lastRotatedAt) : null, status: k.status,
     cap, capUsd: k.capUsd == null ? null : Number(k.capUsd), capPeriod: k.capPeriod, capCheckedAt: k.capVerifiedAt?.toISOString() ?? null, capSource: k.capSource,
     suggestedCap: suggestedCap(series.filter((s) => s.day > cutoff).map((s) => s.usd)), spendAsOf: series.length ? series[series.length - 1].day : null, openIncidents,
     playbook: (k.playbook ?? {}) as Record<string, boolean>,
-    locations: k.locations.map((l) => ({ id: l.id, host: l.host, ref: l.ref, varName: l.varName || null, exposure: l.exposure, lastSeenAt: l.lastSeenAt.toISOString(), context: l.context, runtimeRef: l.runtimeRef, tool: l.tool, agentReadable: l.agentReadable, fileMode: l.fileMode, gitTracked: l.gitTracked })),
-    hosts, public: pub, hardcoded: hard, spend30: series.filter((s) => s.day > cutoff).reduce((a, s) => a + s.usd, 0), series, activeSpike,
-    risk: riskOf({ lastRotatedAt: k.lastRotatedAt, rotationDays: k.rotationDays, isAI: k.isAI, cap, public: pub, hardcoded: hard, hostCount: hosts.length, activeSpike, agentReadable: k.locations.some((l) => l.agentReadable), worldReadable, gitTracked: k.locations.some((l) => l.gitTracked === true) }, now),
+    locations: k.locations.map((l) => ({ id: l.id, host: l.host, ref: l.ref, varName: l.varName || null, exposure: l.exposure, lastSeenAt: l.lastSeenAt.toISOString(), context: l.context, runtimeRef: l.runtimeRef, tool: l.tool, agentReadable: l.agentReadable, fileMode: l.fileMode, gitTracked: l.gitTracked, inHistory: l.inHistory, publicRepo: l.publicRepo, commitSha: l.commitSha, committedAt: l.committedAt?.toISOString() ?? null })),
+    hosts, public: pub, hardcoded: hard, committed, publicRepo, spend30: series.filter((s) => s.day > cutoff).reduce((a, s) => a + s.usd, 0), series, activeSpike,
+    risk: riskOf({ lastRotatedAt: k.lastRotatedAt, rotationDays: k.rotationDays, isAI: k.isAI, cap, public: pub, hardcoded: hard, hostCount: hosts.length, activeSpike, agentReadable: k.locations.some((l) => l.agentReadable), worldReadable, gitTracked: committed, publicRepo, onlyInHistory: committed && k.locations.filter((l) => l.gitTracked === true).every((l) => l.inHistory) }, now),
   };
 }
 
@@ -164,12 +167,18 @@ export async function updateKey(orgId: string, id: string, x: Record<string, unk
   if ("capStatus" in data) await audit(orgId, actor, "cap_changed", { key: id, label: k.label, status: data.capStatus, usd: data.capUsd ?? null, period: data.capPeriod ?? null });
 }
 
+/** A provider shows only the end of a key. Two tracked keys with the same ending are ambiguous, so neither matches. */
+function byTail<K extends { provider: string; last4: string }>(keys: K[], provider: unknown, tail: unknown): K | undefined {
+  if (typeof tail !== "string" || !/^[A-Za-z0-9_-]{3,4}$/.test(tail)) return undefined;
+  const m = keys.filter((k) => k.provider === provider && k.last4.endsWith(tail));
+  return m.length === 1 ? m[0] : undefined;
+}
 /** Caps read by the customer's runner from the provider: verified, with the time of the check. */
-export async function setVerifiedCaps(orgId: string, caps: { key?: string; fingerprint?: string; cap_usd?: unknown; period?: unknown }[]) {
-  const keys = await db.key.findMany({ where: { orgId }, select: { id: true, fingerprint: true, label: true } });
+export async function setVerifiedCaps(orgId: string, caps: { key?: string; fingerprint?: string; cap_usd?: unknown; period?: unknown; provider?: unknown; tail?: unknown }[]) {
+  const keys = await db.key.findMany({ where: { orgId }, select: { id: true, fingerprint: true, label: true, provider: true, last4: true } });
   let saved = 0;
   for (const c of caps.slice(0, 500)) {
-    const k = keys.find((x) => x.fingerprint === c.fingerprint || x.label.toLowerCase() === String(c.key ?? "").toLowerCase());
+    const k = keys.find((x) => x.fingerprint === c.fingerprint || x.label.toLowerCase() === String(c.key ?? "").toLowerCase()) ?? byTail(keys, c.provider, c.tail);
     const usd = Number(c.cap_usd), period = String(c.period ?? "monthly");
     if (!k || !(usd >= 0) || !["daily", "monthly", "total"].includes(period)) continue;
     await db.key.update({ where: { id: k.id }, data: usd === 0 ? { capStatus: "none", capUsd: null, capPeriod: null, capVerifiedAt: new Date(), capSource: "runner" } : { capStatus: "verified", capUsd: usd, capPeriod: period, capVerifiedAt: new Date(), capSource: "runner" } });
@@ -181,6 +190,7 @@ export async function setVerifiedCaps(orgId: string, caps: { key?: string; finge
 
 export async function markRotated(orgId: string, ids: string[], by: string, method: string, newFingerprint?: string | null) {
   if (newFingerprint && !/^[a-f0-9]{64}$/.test(newFingerprint)) throw new HttpError(400, "A fingerprint is a SHA-256 hex string.");
+  if (newFingerprint && (await db.key.count({ where: { orgId, id: { in: ids }, fingerprint: newFingerprint } }))) throw new HttpError(409, "That is the same key as before. Make a new one at the provider, then paste it here.");
   const keys = await db.key.findMany({ where: { id: { in: ids }, orgId } });
   if (keys.length !== ids.length) throw new HttpError(404, "One of those keys isn't in this workspace.");
   const today = utcDay(dayStr(new Date()));
@@ -192,6 +202,8 @@ export async function markRotated(orgId: string, ids: string[], by: string, meth
       }
       await tx.rotation.create({ data: { keyId: k.id, rotatedBy: by, method, oldFingerprint: k.fingerprint, newFingerprint: ids.length === 1 ? newFingerprint ?? null : null } });
       await tx.key.update({ where: { id: k.id }, data: { lastRotatedAt: today, playbook: {}, ...(newFingerprint && ids.length === 1 ? { fingerprint: newFingerprint } : {}) } });
+      // The value sitting in a repo is the old one: it no longer opens anything, so it stops counting against this key.
+      await tx.keyLocation.deleteMany({ where: { keyId: k.id, host: "github", gitTracked: true } });
       await tx.alert.updateMany({ where: { orgId, keyId: k.id, kind: { in: ["rotation_due", "exposure"] }, ackedAt: null }, data: { ackedAt: new Date() } });
       await audit(orgId, by, "rotated", { key: k.id, label: k.label, method, old: k.fingerprint, new: newFingerprint && ids.length === 1 ? newFingerprint : null }, tx);
     }
@@ -201,7 +213,9 @@ export async function markRotated(orgId: string, ids: string[], by: string, meth
 export async function removeKey(orgId: string, id: string, actor: string | null = null) {
   const k = await db.key.findFirst({ where: { id, orgId } });
   if (!k) throw new HttpError(404, "That key isn't in this workspace.");
+  const fromRepo = await db.keyLocation.count({ where: { keyId: id, host: "github", gitTracked: true } });
   await db.key.delete({ where: { id } });
+  if (fromRepo) await db.ignoredKey.upsert({ where: { orgId_fingerprint: { orgId, fingerprint: k.fingerprint } }, update: {}, create: { orgId, fingerprint: k.fingerprint } }); // the next repo scan must not bring it back
   await audit(orgId, actor, "key_removed", { key: id, label: k.label, fingerprint: k.fingerprint });
 }
 
@@ -211,14 +225,14 @@ export async function removeLocation(orgId: string, keyId: string, locId: string
 }
 
 /** Daily spend rows (manual, csv or runner). Paid feature; amounts only. */
-export async function addSpend(orgId: string, rows: { keyId?: string; fingerprint?: string; label?: string; day: string; usd: unknown }[], source: "manual" | "csv" | "runner") {
+export async function addSpend(orgId: string, rows: { keyId?: string; fingerprint?: string; label?: string; provider?: string; tail?: string; day: string; usd: unknown }[], source: "manual" | "csv" | "runner") {
   if (rows.length > 5000) throw new HttpError(413, "Send at most 5,000 rows at a time.");
-  const keys = await db.key.findMany({ where: { orgId }, select: { id: true, fingerprint: true, label: true } });
+  const keys = await db.key.findMany({ where: { orgId }, select: { id: true, fingerprint: true, label: true, provider: true, last4: true } });
   const byId = new Map(keys.map((k) => [k.id, k.id])), byFp = new Map(keys.map((k) => [k.fingerprint, k.id])), byLabel = new Map(keys.map((k) => [k.label.toLowerCase(), k.id]));
   let saved = 0; const unmatched = new Set<string>();
   for (const r of rows) {
-    const keyId = (r.keyId && byId.get(r.keyId)) || (r.fingerprint && byFp.get(r.fingerprint)) || (r.label && byLabel.get(r.label.toLowerCase()));
-    if (!keyId) { unmatched.add(String(r.label ?? r.fingerprint?.slice(0, 12) ?? r.keyId ?? "?").slice(0, 60)); continue; }
+    const keyId = (r.keyId && byId.get(r.keyId)) || (r.fingerprint && byFp.get(r.fingerprint)) || (r.label && byLabel.get(r.label.toLowerCase())) || byTail(keys, r.provider, r.tail)?.id;
+    if (!keyId) { unmatched.add(String(r.label ?? (r.tail ? `${PROVIDERS[r.provider ?? ""] ?? r.provider} …${r.tail}` : undefined) ?? r.fingerprint?.slice(0, 12) ?? r.keyId ?? "?").slice(0, 60)); continue; }
     const usd = Number(r.usd);
     if (!Number.isFinite(usd) || usd < 0 || usd > 10_000_000) throw new HttpError(400, `"${String(r.usd).slice(0, 20)}" is not a dollar amount.`);
     const day = utcDay(String(r.day));

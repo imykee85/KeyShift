@@ -2,7 +2,7 @@
 export interface RiskInput {
   lastRotatedAt: Date | null; rotationDays: number; isAI: boolean; cap: "verified" | "declared" | "unknown" | "none";
   public: boolean; hardcoded: boolean; hostCount: number; activeSpike: boolean;
-  agentReadable?: boolean; worldReadable?: boolean; gitTracked?: boolean;
+  agentReadable?: boolean; worldReadable?: boolean; gitTracked?: boolean; publicRepo?: boolean; onlyInHistory?: boolean;
 }
 export interface Risk { score: number; level: "Healthy" | "Elevated" | "Critical"; reasons: string[]; dueInDays: number | null }
 
@@ -24,7 +24,8 @@ export function riskOf(k: RiskInput, today = new Date()): Risk {
   else if (k.isAI && k.cap === "declared") { score += 5; reasons.push("Spend cap declared, not verified"); }
   if (k.agentReadable) { score += 20; reasons.push("Inline in an agent or MCP config"); }
   if (k.worldReadable) { score += 10; reasons.push("In a world-readable file"); }
-  if (k.gitTracked) { score += 30; reasons.push("Tracked in git"); }
+  if (k.publicRepo) { score += 60; reasons.push("In a public GitHub repo"); }
+  else if (k.gitTracked) { score += 30; reasons.push(k.onlyInHistory ? "Still readable in git history" : "Tracked in git"); }
   if (k.activeSpike) { score += 25; reasons.push("Spend spike in the last 2 days"); }
   score = Math.min(100, Math.round(score));
   return { score, level: score >= 60 ? "Critical" : score >= 30 ? "Elevated" : "Healthy", reasons, dueInDays };

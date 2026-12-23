@@ -12,7 +12,7 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
   return j as T;
 }
 
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, live = false) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const load = useCallback(async () => {
@@ -20,6 +20,14 @@ export function useApi<T>(path: string | null) {
     try { setData(await api<T>(path)); setError(null); } catch (e) { setError(e instanceof ApiError ? e : new ApiError(0, "Could not load.")); }
   }, [path]);
   useEffect(() => { load(); }, [load]);
+  // Keeps an open page current: again when you come back to the tab, and every minute while you look at it.
+  useEffect(() => {
+    if (!live) return;
+    const again = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", again);
+    const t = setInterval(again, 60_000);
+    return () => { document.removeEventListener("visibilitychange", again); clearInterval(t); };
+  }, [load, live]);
   return { data, error, reload: load, setData };
 }
 

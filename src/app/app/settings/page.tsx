@@ -68,7 +68,7 @@ function SettingsInner() {
           <label className="field"><span>Slack incoming webhook {data.slackSet ? "(connected; paste a new one to replace it)" : ""} · Startup plan</span>
             <div className="row-btns" style={{ flexWrap: "nowrap" }}><input type="password" autoComplete="off" value={form.slackWebhook ?? ""} disabled={!admin} onChange={(e) => set("slackWebhook", e.target.value)} placeholder="https://hooks.slack.com/services/…" /><button disabled={!admin || !form.slackWebhook} onClick={async () => { await save({ slackWebhook: form.slackWebhook }, "Slack connected."); set("slackWebhook", ""); }}>Save</button></div></label>
           {data.slackSet && <div className="row-btns"><button className="small" onClick={() => run("/api/settings/slack-test", "Test message sent.")}>Send a test message</button>{admin && <button className="small danger" onClick={() => save({ slackWebhook: "" }, "Slack disconnected.")}>Disconnect Slack</button>}</div>}
-          <label className="check"><input type="checkbox" checked={data.leakCheck} disabled={!admin} onChange={(e) => save({ leakCheck: e.target.checked }, e.target.checked ? "Known-leak check on." : "Known-leak check off.")} /><span><b>Check new keys against the known-leak list.</b> <span className="muted">Uses only a one-way hash of each key. A match opens an incident. "Not found" never means a key is safe; the list only covers exposures we know about.</span></span></label>
+          <label className="check"><input type="checkbox" checked={data.leakCheck} disabled={!admin} onChange={(e) => save({ leakCheck: e.target.checked }, e.target.checked ? "Known-leak check on." : "Known-leak check off.")} /><span><b>Check new keys against keys other KeyShift customers reported as leaked.</b> <span className="muted">Uses only a one-way hash of each key. A match opens an incident. "Not found" never means a key is safe; the list only covers exposures we know about.</span></span></label>
           <p className="muted" style={{ fontSize: 16.5 }}>Instant alerts for new spend spikes and exposures, rotation reminders when a key is due, and a digest every Monday. Slack first; email if Slack isn't set.</p>
         </div>
       </section>
@@ -76,14 +76,14 @@ function SettingsInner() {
       <section className="panel" id="runner">
         <div className="panel-h"><h2>Spend runner</h2><span className="label">Startup plan</span></div>
         <div className="pad" style={{ display: "grid", gap: 12 }}>
-          <p className="muted">A small job in <b>your</b> GitHub Actions reads yesterday's cost from OpenAI and Anthropic with your own admin key and sends KeyShift only the dollar amounts. Your admin key never reaches us.</p>
+          <p className="muted">A small job in <b>your</b> GitHub Actions reads each key's daily cost from OpenAI and Anthropic with your own admin key and sends KeyShift only the dollar amounts and the last 4 characters of each key. Your admin key never reaches us.</p>
           {token ? (
             <><div className="notice info"><span>Copy this ingest token now. It won't be shown again.</span><button className="small" onClick={async () => toast((await copyText(token)) ? "Copied." : "Select and copy it.")}>Copy</button></div><div className="code-block">{token}</div></>
           ) : <div><button disabled={!admin} onClick={() => run("/api/settings/token")}>{data.ingestTokenSet ? "Make a new token (the old one stops working)" : "Make an ingest token"}</button></div>}
           <ol className="muted" style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6, fontSize: 17.5 }}>
             <li>In your repo: Settings → Secrets and variables → Actions. Add <span className="mono">KEYSHIFT_TOKEN</span> (the token above) and <span className="mono">OPENAI_ADMIN_KEY</span> and/or <span className="mono">ANTHROPIC_ADMIN_KEY</span>.</li>
             <li>Add the file <span className="mono">.github/workflows/keyshift-spend.yml</span> below.</li>
-            <li>Each AI key's daily cost is matched by the label you gave it in KeyShift (set <span className="mono">KEYSHIFT_KEY_OPENAI</span> / <span className="mono">KEYSHIFT_KEY_ANTHROPIC</span> to that label).</li>
+            <li>Cost is matched to your tracked keys by provider and last 4 characters. Spend from a key you don't track yet is listed in the job's log.</li>
           </ol>
           <div className="code-block">{`name: keyshift-spend
 on:
@@ -98,9 +98,7 @@ jobs:
           KEYSHIFT_URL: ${origin}
           KEYSHIFT_TOKEN: \${{ secrets.KEYSHIFT_TOKEN }}
           OPENAI_ADMIN_KEY: \${{ secrets.OPENAI_ADMIN_KEY }}
-          ANTHROPIC_ADMIN_KEY: \${{ secrets.ANTHROPIC_ADMIN_KEY }}
-          KEYSHIFT_KEY_OPENAI: OPENAI_API_KEY
-          KEYSHIFT_KEY_ANTHROPIC: ANTHROPIC_API_KEY`}</div>
+          ANTHROPIC_ADMIN_KEY: \${{ secrets.ANTHROPIC_ADMIN_KEY }}`}</div>
         </div>
       </section>
 
