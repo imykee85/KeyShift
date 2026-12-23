@@ -11,7 +11,7 @@ Read `docs/master-brief.md`, then `docs/addendum-a-incidents.md` (wins over the 
 - **Commit author (owner 2026-12-04):** commits must be authored as the owner so they count on their GitHub profile: `git config user.name "imykee85"` and `git config user.email "93257550+imykee85@users.noreply.github.com"` (the account's own GitHub noreply address; set it in every fresh checkout before the first commit). Keep the Co-Authored-By trailer for Claude in the message.
 
 ## Checks before every push
-`npx tsc --noEmit`, `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres, `npx next build`, `CHROMIUM=... npm run test:e2e`. The scanner page (`public/scanner.html`, served at `/`) stays one file with zero outside resources; its rules are mirrored in `src/lib/core/detect.ts` and a test keeps them equal. After wording changes on the share card, run `npm run og`.
+`npx tsc --noEmit`, `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres, `npx next build`, `CHROMIUM=... npm run test:e2e`. The scanner page (`public/scanner.html`, served at `/`) stays one file with zero outside resources; its rules are mirrored in `src/lib/core/detect.ts` and a test keeps them equal. The link preview (`public/og.png`) is a picture of the hero: run `npm run og` after changing the hero and bump `og.png?v=` in both places.
 
 ## Architecture
 - `public/scanner.html`: the free public scanner (strict CSP header in `next.config.mjs`).
