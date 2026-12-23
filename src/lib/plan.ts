@@ -1,7 +1,7 @@
 import type { Org } from "@prisma/client";
 import { HttpError } from "./http";
 
-export const FREE_KEY_LIMIT = 5;
+export const FREE_KEY_LIMIT = 3;
 export const PLANS = {
   free: { name: "Free", price: 0, keys: FREE_KEY_LIMIT },
   startup: { name: "Startup", price: 29, keys: Infinity },

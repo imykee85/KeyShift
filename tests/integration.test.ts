@@ -20,10 +20,10 @@ before(async () => {
 });
 const org = async (id: string, data: Record<string, unknown> = {}) => db.org.create({ data: { id, ...data } });
 
-test("free plan stops at the 6th key; paid has no limit; re-adding a key adds a location, not a key", { skip }, async () => {
+test("free plan stops at the 4th key; paid has no limit; re-adding a key adds a location, not a key", { skip }, async () => {
   await org("free1");
-  await inv.addKeys("free1", [1, 2, 3, 4, 5].map((n) => inv.parseNewKey(k(n))));
-  await assert.rejects(inv.addKeys("free1", [inv.parseNewKey(k(6))]), (e: { status: number; code: string }) => e.status === 402 && e.code === "UPGRADE");
+  await inv.addKeys("free1", [1, 2, 3].map((n) => inv.parseNewKey(k(n))));
+  await assert.rejects(inv.addKeys("free1", [inv.parseNewKey(k(4))]), (e: { status: number; code: string }) => e.status === 402 && e.code === "UPGRADE");
   const r = await inv.addKeys("free1", [inv.parseNewKey(k(1, { host: "railway", ref: "api" }))]);
   assert.deepEqual(r, { added: 0, updated: 1, leakMatches: [] });
   assert.equal((await inv.listKeys("free1")).find((x) => x.fingerprint === fp(1))!.hosts.length, 2);

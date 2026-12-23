@@ -1,9 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { scanText, overallScore, levelOf, PROVIDERS, type Finding } from "@/lib/core/detect";
+import { scanText, exposureScore, overallScore, levelOf, PROVIDERS, type Finding } from "@/lib/core/detect";
 import { HOSTS } from "@/lib/core/playbook";
-import { api, ApiError, ErrorNote, RiskPill, sha256Hex, useToast } from "@/components/ui";
+import type { Me } from "@/lib/types";
+import { api, ApiError, ErrorNote, RiskPill, sha256Hex, useApi, useToast } from "@/components/ui";
 import { KeyGlyph } from "@/components/KeyArt";
 import GithubScan from "@/components/scan/GithubScan";
 
@@ -20,6 +21,12 @@ export default function Scan() {
   const [err, setErr] = useState<ApiError | string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const me = useApi<Me>("/api/me").data;
+  const free = me?.plan !== "startup" && me?.plan !== "growth";
+  // Free: the 3 riskiest keys of a scan are listed and can be added; the totals still count every key.
+  const listed = (found ? [...found] : []).sort((a, b) => exposureScore(b) - exposureScore(a) || Number(b.isAI) - Number(a.isAI)).slice(0, free ? 3 : undefined);
+  const locked = (found?.length ?? 0) - listed.length;
+  const chosen = listed.filter((f) => pick.has(f.fingerprint));
 
   async function run(inputs: { text: string; source: string }[]) {
     const all = new Map<string, Finding>();
@@ -42,7 +49,7 @@ export default function Scan() {
     if (!found) return;
     setBusy(true); setErr(null);
     // Only metadata leaves the browser: provider, fingerprint, format prefix, last 4, variable name, where it lives.
-    const keys = found.filter((f) => pick.has(f.fingerprint)).flatMap((f) => {
+    const keys = chosen.flatMap((f) => {
       const locs = f.locations.length ? f.locations : [{ variable: null, public: f.public, hardcoded: f.hardcoded, source: "pasted", line: 0 }];
       return locs.map((l) => ({ provider: f.provider, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, host, ref: ref || (l.source !== "pasted" ? l.source : "default"), varName: l.variable, label: l.variable ?? undefined, exposure: l.public ? "public" : l.hardcoded ? "hardcoded" : null }));
     });
@@ -79,11 +86,11 @@ export default function Scan() {
         <section className="panel">
           <div className="panel-h">
             <div className="row-btns"><h2>{found.length} found</h2><RiskPill level={levelOf(score)} score={score} /><span className="label">baseline</span></div>
-            <div className="row-btns"><Link className="btn small" href="/app/keys">View inventory</Link><button className="primary small" disabled={!pick.size || busy} onClick={add}>{busy ? "Adding…" : `Add ${pick.size} to inventory`}</button></div>
+            <div className="row-btns"><Link className="btn small" href="/app/keys">View inventory</Link><button className="primary small" disabled={!chosen.length || busy} onClick={add}>{busy ? "Adding…" : `Add ${chosen.length} to inventory`}</button></div>
           </div>
           {found.length > 0 && <div className="notice info" style={{ margin: "0 0 12px" }}><span>Everything here is readable by any code that runs in this service: <b>{found.filter((f) => f.isAI).length} AI key{found.filter((f) => f.isAI).length === 1 ? "" : "s"}, {found.filter((f) => !f.isAI).length} other secret{found.filter((f) => !f.isAI).length === 1 ? "" : "s"}</b>.</span></div>}
           <div className="list">
-            {found.length ? found.map((f) => (
+            {found.length ? listed.map((f) => (
               <label key={f.fingerprint} className={`item check3 ${f.public ? "is-hot" : ""}`}>
                 <input type="checkbox" checked={pick.has(f.fingerprint)} onChange={(e) => { const p = new Set(pick); if (e.target.checked) p.add(f.fingerprint); else p.delete(f.fingerprint); setPick(p); }} />
                 <KeyGlyph seed={f.fingerprint} />
@@ -95,6 +102,7 @@ export default function Scan() {
               </label>
             )) : <div className="empty">No keys found. Placeholders like your_api_key are ignored.</div>}
           </div>
+          {locked > 0 && <div className="notice info" style={{ marginTop: 12 }}><span>{locked} more {locked === 1 ? "key" : "keys"} found. The free plan lists 3 per scan.</span><a className="btn primary small" href="/app/settings#plan">Upgrade</a></div>}
         </section>
       )}
       <GithubScan />

@@ -5,7 +5,7 @@ import { api, ApiError, ErrorNote } from "@/components/ui";
 interface Repo { fullName: string; defaultBranch: string; private: boolean }
 interface Account { installationId: string; account: string; repos: Repo[]; error?: string }
 interface Finding { providerName: string; isAI: boolean; prefix: string | null; last4: string; locations: { source: string; variable: string | null; line: number }[]; public: boolean; hardcoded: boolean }
-interface Result { repo: string; files: number; truncated: boolean; findings: Finding[] }
+interface Result { repo: string; files: number; truncated: boolean; findings: Finding[]; locked: number }
 
 /** Read-only GitHub repo scan. Only fingerprints and file locations come back. */
 export default function GithubScan() {
@@ -55,7 +55,7 @@ export default function GithubScan() {
         {err && <ErrorNote error={err} />}
         {result && (
           <div style={{ display: "grid", gap: 8 }}>
-            <p><b>{result.repo}</b>: {result.files} files checked{result.truncated ? " (large repo: only part was checked)" : ""}. {result.findings.length} key{result.findings.length === 1 ? "" : "s"} found.</p>
+            <p><b>{result.repo}</b>: {result.files} files checked{result.truncated ? " (large repo: only part was checked)" : ""}. {result.findings.length + result.locked} key{result.findings.length + result.locked === 1 ? "" : "s"} found.{result.locked > 0 ? ` The free plan lists 3; upgrade to see the other ${result.locked}.` : ""}</p>
             {result.findings.map((f) => (
               <div key={f.locations[0]?.source + f.last4} className="row">
                 <div style={{ minWidth: 0 }}>

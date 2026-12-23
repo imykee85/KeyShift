@@ -115,7 +115,7 @@ jobs:
             </>
           ) : (
             <>
-              <p><b>Free:</b> the scanner, up to 5 tracked keys, rotation reminders by email.</p>
+              <p><b>Free:</b> 3 keys per scan, up to 3 tracked keys, rotation reminders by email.</p>
               <p><b>Startup, $29/month:</b> unlimited keys and hosts, spend tracking and spike alerts in Slack, incident mode, the spend runner, the Monday digest.</p>
               <p><b>Growth, $99/month:</b> everything in Startup, plus a tamper-evident audit log and evidence export (PDF and CSV) for security questionnaires.</p>
               <div className="row-btns"><button className="primary" disabled={!admin} onClick={() => run("/api/billing/checkout")}>Upgrade to Startup</button><button disabled={!admin} onClick={() => api<{ url: string }>("/api/billing/checkout", { body: { plan: "growth" } }).then((r) => (location.href = r.url)).catch((e) => setErr(e))}>Upgrade to Growth</button></div>

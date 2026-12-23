@@ -202,6 +202,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center}footer a
    <div class="stats4"><div><b id="sAi">0</b><span>AI keys found</span></div><div><b id="sPub">0</b><span>shipped to browser</span></div><div><b id="sHard">0</b><span>hardcoded</span></div><div><b id="sOther">0</b><span>other secrets</span></div></div>
    <div class="fhead"><span>AI keys</span><button type="button" class="btn line small" id="showAll" aria-pressed="false">Show all</button></div><div id="aiList"></div>
    <div class="fhead"><span>Other secrets</span></div><div id="otherList"></div>
+   <div class="blast" id="locked" hidden><p id="lockedText"></p><a class="btn small" href="/sign-up" style="margin-top:12px">Upgrade to see every key</a></div>
    <div class="blast" id="blast" hidden><p id="blastLine"></p><ul><li>One provider key per service and per environment.</li><li>Cap spend at the provider for every AI key here.</li><li>Keep keys server-side, never behind a public prefix.</li></ul></div>
    <div class="leak" id="leakBox" hidden><div class="btns"><button type="button" class="btn line small" id="leakBtn">Check against known leaks</button><span>Your key never leaves this tab.</span></div><p id="leakOut" aria-live="polite"></p></div>
    <div class="share"><div class="btns between"><b>Share card, no key details</b><span class="btns" role="group" aria-label="Card"><button type="button" class="btn line small" id="cardExposure" aria-pressed="true">Exposure</button><button type="button" class="btn line small" id="cardBlast" aria-pressed="false">Blast radius</button></span></div>
@@ -231,10 +232,10 @@ footer .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center}footer a
 <section><div class="in"><div class="head" style="grid-template-columns:minmax(0,1fr)"><h2>Every tool you own sees part of a key’s life</h2></div>
  <dl class="fit"><div><dt>Leak scanners</dt><dd>read your code.</dd></div><div><dt>Secret managers</dt><dd>hold what you put in them.</dd></div><div><dt>Provider dashboards</dt><dd>show you the bill.</dd></div><div><dt>KeyShift</dt><dd>follows each key from the file, to the host, to the invoice, and never holds a usable one.</dd></div></dl></div></section>
 
-<section id="pricing" style="padding-top:0"><div class="in"><div class="head"><h2>Cheaper than one leaked key</h2><p class="lead">Start free with the scanner and five keys. Upgrade when your team needs alerts, incidents and evidence.</p></div>
+<section id="pricing" style="padding-top:0"><div class="in"><div class="head"><h2>Cheaper than one leaked key</h2><p class="lead">Start free with three keys. Upgrade when your team needs alerts, incidents and evidence.</p></div>
  <div class="plans">
-  <div class="plan"><h3>Free</h3><div class="big">$0</div><p>for your first five keys</p><ul><li>The scanner, unlimited</li><li>Track up to 5 keys</li><li>Rotation reminders by email</li></ul><a class="btn line" href="/sign-up">Start free</a></div>
-  <div class="plan"><h3>Startup</h3><div class="big">$29</div><p>a month, for the whole team</p><ul><li>Unlimited keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode for hosts, packages, CI and vendors</li><li>Caps and worst-case loss</li><li>Spend runner and Monday digest</li><li>Team workspaces</li></ul><a class="btn" href="/sign-up">Start with Startup</a></div>
+  <div class="plan"><h3>Free</h3><div class="big">$0</div><p>for your first three keys</p><ul><li>Scan up to 3 keys at a time</li><li>Track up to 3 keys</li><li>Rotation reminders by email</li></ul><a class="btn line" href="/sign-up">Start free</a></div>
+  <div class="plan"><h3>Startup</h3><div class="big">$29</div><p>a month, for the whole team</p><ul><li>Unlimited scans, keys and hosts</li><li>Spend spike alerts in Slack</li><li>Incident mode for hosts, packages, CI and vendors</li><li>Caps and worst-case loss</li><li>Spend runner and Monday digest</li><li>Team workspaces</li></ul><a class="btn" href="/sign-up">Start with Startup</a></div>
   <div class="plan"><h3>Growth</h3><div class="big">$99</div><p>a month, when customers ask for proof</p><ul><li>Everything in Startup</li><li>Tamper-evident audit log</li><li>Evidence export in PDF and CSV for security questionnaires</li><li>Coming: auto-rotation, host connectors, SSO</li></ul><a class="btn line" href="/sign-up">Start with Growth</a></div>
  </div></div></section>
 
@@ -611,8 +612,12 @@ function render(){
     : hard ? `${hard} key${hard>1?'s are':' is'} written into code. Move to an environment variable and rotate.`
     : 'Every key stays on the server. Next step: put them on a rotation schedule.';
   const risky=f=>keyScore(f)>0||(leakHits&&leakHits.has(f.fingerprint));
-  const list=(arr,el)=>{ const shown=showAll?arr:arr.filter(risky); const hidden=arr.length-shown.length;
-    el.innerHTML = shown.map(rowHTML).join('') + (hidden?`<div class="empty">${hidden} healthy ${hidden>1?'keys':'key'} hidden.</div>`:'') + (!arr.length?'<div class="empty">None found.</div>':''); };
+  /* Free: the 3 riskiest keys of a scan are listed; the totals above still count every key. */
+  const free=new Set([...current].sort((a,b)=>keyScore(b)-keyScore(a)||b.isAI-a.isAI).slice(0,3));
+  const locked=current.length-free.size; $('locked').hidden=!locked;
+  $('lockedText').textContent=`${locked} more ${locked===1?'key':'keys'} found. The free scan lists 3.`;
+  const list=(all,el)=>{ const arr=all.filter(f=>free.has(f)); const shown=showAll?arr:arr.filter(risky); const hidden=arr.length-shown.length;
+    el.innerHTML = shown.map(rowHTML).join('') + (hidden?`<div class="empty">${hidden} healthy ${hidden>1?'keys':'key'} hidden.</div>`:'') + (!all.length?'<div class="empty">None found.</div>':''); };
   list(ai,$('aiList')); list(other,$('otherList'));
   $('roLabel').textContent='Read-out · baseline'+(isSample?' · sample':'');
   $('blast').hidden=!current.length; $('leakBox').hidden=!current.length;
