@@ -383,22 +383,23 @@ const lay=()=>{const b=cv.getBoundingClientRect(),h=b.height,a=b.width/h,t=docum
  S.scale=best.s;const cx=0;S.pos=[cx-(best.l+best.R)/2*best.s,(y0+y1)/2-(best.d+best.u)/2*best.s];S.base=[-.2,ry,best.r]};
 const paint=()=>{const f=S.field.map(Math.round),dk=f[0]*.3+f[1]*.59+f[2]*.11<90;hero.style.background=`rgb(${f})`;hero.style.setProperty('--fg',dk?'#f3f4f0':'#121311');hero.style.setProperty('--fgbg',dk?'#121311':mix>.5?'#fff':'#ff4b1f')};
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-let slow=0,last=0;
+let slow=0,last=0,spin=0,spinT=0;const TURN=6000; /* one full turn, in ms */
 const frame=t=>{raf=0;
  const goal=safe?1:0;let busy=false;
  if(start){const e=Math.min(1,(t-start)/1500);busy=e<1;const m=ease(Math.min(1,e*1.25));mix=from.m+(goal-from.m)*m;
-  K[n].c.forEach((v,i)=>{const q=ease(Math.max(0,Math.min(1,(e-.12-i*.075)/.38)));S.cuts[i]=from.c[i]+(v-from.c[i])*q});S.spin=Math.PI*2*ease(e);if(!busy){start=0;S.spin=0}}
+  K[n].c.forEach((v,i)=>{const q=ease(Math.max(0,Math.min(1,(e-.12-i*.075)/.38)));S.cuts[i]=from.c[i]+(v-from.c[i])*q});if(!busy)start=0}
  const sc=safeC();S.field=HOT.map((v,i)=>v+(sc[i]-v)*mix);S.night=dark()?mix:0;paint();
  for(const i of[0,1])aim[i]+=(ptr[i]-aim[i])*.07;
  const sy=Math.min(1,scrollY/Math.max(1,hero.offsetHeight));
- S.rot=[S.base[0]+aim[1]*.12+sy*1.5+(S.spin||0),S.base[1]+aim[0]*.24,S.base[2]];S.shadow=.27+S.night*.24;
+ if(!calm)spin=(spin+Math.min(100,spinT?t-spinT:0)/TURN*Math.PI*2)%(Math.PI*2);spinT=t;
+ S.rot=[S.base[0]+aim[1]*.12+sy*1.5+spin,S.base[1]+aim[0]*.24,S.base[2]];S.shadow=.27+S.night*.24;
  if(scene)scene.draw(S);
- if(last&&busy){slow=t-last>42?slow+1:0;if(slow>5){scene&&scene.lower();slow=0}}last=busy?t:0;
+ if(last&&(busy||!calm)){slow=t-last>42?slow+1:0;if(slow>5){scene&&scene.lower();slow=0}}last=t;
  if(!busy&&scene&&Math.abs(ptr[0]-aim[0])+Math.abs(ptr[1]-aim[1])<=.004){if(scene.full())scene.draw(S)}
- if(busy||Math.abs(ptr[0]-aim[0])+Math.abs(ptr[1]-aim[1])>.004)kick()};
+ if(!calm||busy||Math.abs(ptr[0]-aim[0])+Math.abs(ptr[1]-aim[1])>.004)kick()};
 const kick=()=>{if(!raf&&seen)raf=requestAnimationFrame(frame)};
 const turn=()=>{from={m:mix,c:[...S.cuts]};safe=!safe;if(safe)n=(n+1)%K.length;setTimeout(()=>{scene&&scene.engrave(K[n].t);kick()},calm?0:560);if(calm){mix=safe?1:0;S.cuts=[...K[n].c]}else start=performance.now();kick()};
-/* The key turns by itself every few seconds. Still when off screen, in a hidden tab or with reduced motion. */
+/* The key rotates without stopping and changes state every few seconds. Still when off screen, in a hidden tab or with reduced motion. */
 if(!calm)setInterval(()=>{if(scene&&seen&&!document.hidden&&!start)turn()},4500);
 const boot=()=>{scene=KeyScene(cv);if(scene){scene.engrave(K[n].t);scene.size()}else{cv.remove();const d=document.createElement('div');d.className='still';d.innerHTML=glyph(K[0].c);hero.prepend(d)}lay();kick()};
 boot();if(document.fonts)document.fonts.load('600 60px "JetBrains Mono"').then(()=>document.fonts.ready).then(()=>{scene&&scene.engrave(K[n].t);kick()});
@@ -438,6 +439,16 @@ function chart(){const cap=+$('capR').value,s=$('chart'),W=s.clientWidth,H=s.cli
  (i0<0||y(end)>y(cap)-26?'':`<text x="${W}" y="${y(end)-12}" text-anchor="end">${small?'':'No cap: '}${usd(end)} and climbing</text>`);
  $('capO').textContent=usd(cap);$('loss').textContent=usd(cap);$('lossT').textContent=i0<0?'is the most you could lose this month. The month ended before the cap was reached. Sample data.':`is the most you could lose this month. The key stops working on day ${i0+1}. Sample data.`;
  $('chart').setAttribute('aria-label',`Sample month: about $29 a day, then $287 a day after a key is stolen on day 15. A cap of ${usd(cap)} stops it${i0<0?' never':' on day '+(i0+1)}.`)}
+/* When seen: the keys slide in, and the cap slides to halfway with the orange following. Touching the slider takes over. */
+if(!calm){const rail=$('rail'),R=$('capR'),lo=+R.min,mid=(lo+ +R.max)/2;let held=false;
+ const once=(el,fn)=>{const o=new IntersectionObserver(e=>{if(e[0].isIntersecting){o.disconnect();fn()}},{threshold:.5});o.observe(el)};
+ /* The keys ride in from the right as the rack scrolls up the screen, and back out on the way up. */
+ const keys=[...rail.children],ride=()=>{const p=(innerHeight-rail.getBoundingClientRect().top)/(innerHeight*.65);keys.forEach((e,i)=>{const q=Math.max(0,Math.min(1,p*1.6-Math.min(i,7)*.085)),x=(1-q)**2*innerWidth;e.style.transform=x?`translateX(${x}px)`:''});rail.style.overflowX=p<1?'hidden':''};
+ addEventListener('scroll',ride,{passive:true});addEventListener('resize',ride);ride();
+ R.value=lo;for(const e of['pointerdown','keydown'])R.addEventListener(e,()=>held=true);
+ /* The cap, and the orange with it, follows the scroll up to halfway, until the visitor takes the slider. */
+ const fill=()=>{if(held)return;const b=$('chart').getBoundingClientRect(),k=Math.max(0,Math.min(1,(innerHeight-b.top)/(b.height+innerHeight*.15))),v=String(Math.round((lo+(mid-lo)*k)/50)*50);if(R.value!==v){R.value=v;chart()}};
+ addEventListener('scroll',fill,{passive:true});addEventListener('resize',fill);fill()}
 $('capR').oninput=chart;const roC=new ResizeObserver(chart);roC.observe($('chart'));
 
 /* Closing edge: the same cuts, at the size of the page */
