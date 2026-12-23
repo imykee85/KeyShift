@@ -26,3 +26,17 @@ test("a GitHub failure is an error, never an empty 'no keys found'", async () =>
   const gh = new FakeGithub();
   try { gh.commit({ a: "x" }); const { scanRepo } = await import("../src/lib/github-app"); gh.down = true; await assert.rejects(scanRepo("42", "acme/shop")); } finally { gh.close(); }
 });
+
+test("when GitHub leaves the diffs out, every old version is still read, past 80 of them", async () => {
+  const gh = new FakeGithub(); gh.noPatch = true;
+  try {
+    const old = fakeKey("gsk_", 52);
+    gh.commit({ "big.txt": `GROQ_API_KEY=${old}\n` });
+    for (let i = 0; i < 100; i++) gh.commit({ "big.txt": `version ${i}\n` });
+    const { scanRepo } = await import("../src/lib/github-app");
+    const r = await scanRepo("42", "acme/shop");
+    assert.deepEqual(r.notes, []);
+    assert.equal(r.findings.length, 1);
+    assert.ok(r.findings[0].locations[0].inHistory && r.findings[0].locations[0].commitSha);
+  } finally { gh.close(); }
+});

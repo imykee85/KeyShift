@@ -12,7 +12,7 @@ Object.assign(process.env, { GITHUB_APP_ID: "123", GITHUB_APP_SLUG: "keyshift-re
 export const fakeKey = (prefix: string, n = 48) => { let s = ""; while (s.length < n) s += randomBytes(64).toString("base64").replace(/[^A-Za-z0-9]/g, ""); return prefix + s.slice(0, n); };
 
 export class FakeGithub {
-  dir = mkdtempSync(join(tmpdir(), "ks-repo-")); private = true; name = "acme/shop"; seen: string[] = []; changedAt = new Date().toISOString(); down = false; owned = ["42"];
+  dir = mkdtempSync(join(tmpdir(), "ks-repo-")); private = true; name = "acme/shop"; seen: string[] = []; changedAt = new Date().toISOString(); down = false; owned = ["42"]; noPatch = false; // like GitHub for large diffs
   real = globalThis.fetch;
   git(...a: string[]) { return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd: this.dir, maxBuffer: 5e7 }); }
   constructor() { this.git("init", "-q", "-b", "main"); globalThis.fetch = ((u: string | URL, i?: RequestInit) => this.answer(String(u), i)) as typeof fetch; }
@@ -37,8 +37,10 @@ export class FakeGithub {
     if (c) {
       const sha = this.git("rev-parse", c).toString().trim(), date = this.git("show", "-s", "--format=%cI", sha).toString().trim();
       const names = this.git("show", "--format=", "--name-status", sha).toString().trim().split("\n").filter(Boolean).map((l) => l.split("\t"));
-      return json({ sha, commit: { committer: { date } }, files: names.map(([s, f]) => { const d = this.git("show", "--format=", sha, "--", f).toString(), at = d.indexOf("\n@@"); return { filename: f, status: s === "D" ? "removed" : s === "A" ? "added" : "modified", changes: at < 0 ? 0 : 1, patch: at < 0 ? undefined : d.slice(at + 1) }; }) });
+      return json({ sha, commit: { committer: { date } }, files: names.map(([s, f]) => { const blob = s === "D" ? undefined : this.git("rev-parse", `${sha}:${f}`).toString().trim(); const d = this.git("show", "--format=", sha, "--", f).toString(), at = d.indexOf("\n@@"); return { filename: f, sha: blob, status: s === "D" ? "removed" : s === "A" ? "added" : "modified", changes: at < 0 ? 0 : 1, patch: at < 0 || this.noPatch ? undefined : d.slice(at + 1) }; }) });
     }
+    const blob = new RegExp(`^${r}/git/blobs/([0-9a-f]+)$`).exec(p)?.[1];
+    if (blob) { const b = this.git("cat-file", "blob", blob); return json({ size: b.length, content: b.toString("base64") }); }
     if (p.startsWith(`${r}/tarball/`)) return new Response(new Uint8Array(this.git("archive", "--format=tar.gz", "--prefix=acme-shop-abc/", p.split("/").pop()!)));
     return json({ message: "unexpected " + u }, 500);
   }

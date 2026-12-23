@@ -10,11 +10,12 @@ export const githubConfigured = () => !!(process.env.GITHUB_APP_ID && process.en
 export const appSlug = () => process.env.GITHUB_APP_SLUG ?? "";
 
 const API = "https://api.github.com";
-const MAX_BYTES = 1_000_000; // one file
+const MAX_BYTES = 3_000_000; // one file
 const MAX_TOTAL = 400_000_000; // everything unpacked
 const FIRST_COMMITS = 300; // history read on the first scan
-const BUDGET_MS = 45_000;
-const SKIP = /(^|\/)(node_modules|\.git|dist|build|\.next|vendor)\/|\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|webm|glb|mp3|wav|m4a|ogg|avif|heic|psd|jar|so|dylib|dll|exe|bin|onnx|woff2?|ttf|mp4|mov|wasm|lock)$|package-lock\.json$|pnpm-lock\.yaml$/i;
+const BUDGET_MS = 90_000;
+const MAX_HISTORY_FILES = 1500; // file versions fetched because GitHub left their diff out; keeps well inside its hourly limit
+const SKIP = /(^|\/)(node_modules|\.git|dist|build|\.next|vendor)\/|\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|tgz|webm|glb|mp3|wav|m4a|ogg|avif|heic|psd|jar|so|dylib|dll|exe|bin|onnx|woff2?|ttf|mp4|mov|wasm|lock|whl|pyc|class|o|a|parquet|sqlite|db)$|package-lock\.json$|pnpm-lock\.yaml$/i;
 
 const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
@@ -132,31 +133,50 @@ const merge = (into: Map<string, Finding>, found: Finding[]) => {
   }
 };
 
+/** Runs `work` over the items, `n` at a time, until the deadline. Returns how many were never started. */
+async function pool<T>(items: T[], n: number, until: number, work: (item: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (next < items.length && Date.now() <= until) await work(items[next++]); }));
+  return items.length - next;
+}
+
 /** Keys added by these commits (only the added lines are read). */
 async function scanCommits(fullName: string, shas: string[], token: string, until: number, into: Map<string, Finding>, hash: (v: string) => Promise<string>) {
-  let read = 0, unread = 0, late = false, big = 0;
-  for (let i = 0; i < shas.length; i += 8) {
-    if (Date.now() > until) { late = true; break; }
-    await Promise.all(shas.slice(i, i + 8).map(async (sha) => {
-      const c = await gh<{ commit?: { committer?: { date?: string } }; files?: { filename: string; sha?: string; patch?: string; status?: string; changes?: number }[] }>(`/repos/${fullName}/commits/${sha}`, token);
-      read++;
-      for (const f of c.files ?? []) {
-        if (SKIP.test(f.filename) || f.status === "removed") continue;
-        let added = f.patch?.split("\n").filter((l) => l[0] === "+").map((l) => l.slice(1)).join("\n") ?? "";
-        if (!f.patch && f.changes) { // GitHub leaves out very large diffs: read the file as it was at that commit
-          if (!f.sha || ++big > 80) { unread++; continue; }
-          const b = await gh<{ size?: number; content?: string }>(`/repos/${fullName}/git/blobs/${f.sha}`, token);
-          if ((b.size ?? 0) > 3 * MAX_BYTES || !b.content) { unread++; continue; }
-          added = Buffer.from(b.content, "base64").toString("utf8");
-        }
-        if (!added) continue;
-        const found = await scanText(added, `${fullName}:${f.filename}`, hash);
-        for (const x of found) for (const l of x.locations) { l.inHistory = true; l.line = 0; l.commitSha = sha; l.committedAt = c.commit?.committer?.date; }
-        merge(into, found);
-      }
-    }));
-  }
-  return { read, unread, late };
+  type Change = { filename: string; commit: string; at?: string; text?: string; blob?: string };
+  const perCommit: Change[][] = shas.map(() => []);
+  let read = 0, unread = 0;
+  const unstarted = await pool(shas.map((sha, i) => ({ sha, i })), 8, until, async ({ sha, i }) => {
+    const c = await gh<{ commit?: { committer?: { date?: string } }; files?: { filename: string; sha?: string; patch?: string; status?: string; changes?: number }[] }>(`/repos/${fullName}/commits/${sha}`, token);
+    read++;
+    for (const f of c.files ?? []) {
+      if (SKIP.test(f.filename) || f.status === "removed") continue;
+      const change = { filename: f.filename, commit: sha, at: c.commit?.committer?.date };
+      if (f.patch) perCommit[i].push({ ...change, text: f.patch.split("\n").filter((l) => l[0] === "+").map((l) => l.slice(1)).join("\n") });
+      else if (f.changes) { if (f.sha) perCommit[i].push({ ...change, blob: f.sha }); else unread++; } // GitHub leaves out very large diffs
+    }
+  });
+  const add = async (c: Change, text: string) => {
+    if (!text) return;
+    const found = await scanText(text, `${fullName}:${c.filename}`, hash);
+    for (const x of found) for (const l of x.locations) { l.inHistory = true; l.line = 0; l.commitSha = c.commit; l.committedAt = c.at; }
+    merge(into, found);
+  };
+  const changes = perCommit.flat(); // newest commit first
+  for (const c of changes) if (c.text !== undefined) await add(c, c.text);
+  // For the changes GitHub left out, read that version of the file: each version once, and only lines no newer version already had.
+  const wanted = new Map<string, Change>();
+  for (const c of changes) if (c.blob && !wanted.has(c.blob)) wanted.set(c.blob, c);
+  const list = [...wanted.values()], checked = new Set<string>();
+  unread += Math.max(0, list.length - MAX_HISTORY_FILES);
+  const missed = await pool(list.slice(0, MAX_HISTORY_FILES), 12, until, async (c) => {
+    const b = await gh<{ size?: number; content?: string }>(`/repos/${fullName}/git/blobs/${c.blob}`, token);
+    if ((b.size ?? 0) > MAX_BYTES || (b.size && !b.content)) { unread++; return; }
+    const bytes = Buffer.from(b.content ?? "", "base64");
+    if (bytes.subarray(0, 8000).includes(0)) return; // binary
+    const fresh = bytes.toString("utf8").split("\n").filter((l) => { const k = `${c.filename}\n${l}`; if (checked.has(k)) return false; checked.add(k); return true; });
+    await add(c, fresh.join("\n"));
+  });
+  return { read, unread: unread + missed, late: unstarted > 0 || missed > 0 };
 }
 
 /**
@@ -207,7 +227,7 @@ export async function scanRepo(installationId: string, fullName: string, o: { co
   const notes: string[] = [];
   if (late || h.late) notes.push(`This repo is very large, so the check stopped early: ${files} files and ${h.read} commits were read.`);
   else if (older) notes.push(`Only the latest ${FIRST_COMMITS} commits were read. Older history was not checked.`);
-  if (skipped) notes.push(`${skipped} file${skipped === 1 ? "" : "s"} over 1 MB ${skipped === 1 ? "was" : "were"} skipped.`);
-  if (h.unread) notes.push(`${h.unread} very large change${h.unread === 1 ? "" : "s"} in the history could not be read.`);
+  if (skipped) notes.push(`${skipped} file${skipped === 1 ? "" : "s"} over 3 MB ${skipped === 1 ? "was" : "were"} skipped.`);
+  if (h.unread) notes.push(`${h.unread} older file version${h.unread === 1 ? "" : "s"} in the history could not be read.`);
   return { sha, private: repo.private, files, commits: h.read, notes, complete: !notes.length, filesComplete: filesComplete && skipped === 0, skipped, findings };
 }
