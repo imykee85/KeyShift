@@ -17,7 +17,8 @@ export default {
   poweredByHeader: false,
   images: { unoptimized: true },
   async rewrites() {
-    return { beforeFiles: [{ source: "/", destination: "/scanner.html" }, { source: "/privacy", destination: "/privacy.html" }, { source: "/terms", destination: "/terms.html" }] };
+    return { beforeFiles: [{ source: "/keyshift-:v(\\d+).tgz", destination: "/keyshift.tgz" }, // npx never refreshes an address it has seen: raise the number in AgentsPanel when agents need a new version
+                           { source: "/", destination: "/scanner.html" }, { source: "/privacy", destination: "/privacy.html" }, { source: "/terms", destination: "/terms.html" }] };
   },
   async headers() {
     return [

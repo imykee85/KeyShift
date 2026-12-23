@@ -20,4 +20,5 @@ export function open(sealed: string) {
   return Buffer.concat([d.update(Buffer.from(enc, "base64url")), d.final()]).toString("utf8");
 }
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+export const newAgentToken = () => "ksm_" + randomBytes(24).toString("base64url");
 export const newIngestToken = () => "ksi_" + randomBytes(24).toString("base64url");

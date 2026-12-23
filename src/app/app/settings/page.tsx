@@ -5,6 +5,7 @@ import { OrganizationProfile, useOrganization } from "@clerk/nextjs";
 import { api, ApiError, copyText, ErrorNote, useApi, useToast } from "@/components/ui";
 import { ROTATION_CHOICES } from "@/lib/core/playbook";
 import LiveCheckToggle from "@/components/LiveCheckToggle";
+import AgentsPanel from "@/components/AgentsPanel";
 import AuditPanel from "@/components/AuditPanel";
 
 interface S { leakCheck: boolean; name: string; timezone: string; aiRotationDays: number; otherRotationDays: number; spikeSensitivity: number; alertEmail: string | null; slackSet: boolean; ingestTokenSet: boolean; plan: "free" | "startup" | "growth"; planUntil: string | null; cancellable: boolean; isAdmin: boolean }
@@ -75,6 +76,8 @@ function SettingsInner() {
       </section>
 
       <section className="panel" id="live-check"><div className="panel-h"><h2>Live key check</h2></div><div className="pad"><LiveCheckToggle /></div></section>
+
+      <AgentsPanel />
 
       <section className="panel" id="runner">
         <div className="panel-h"><h2>Spend runner</h2><span className="label">Startup plan</span></div>

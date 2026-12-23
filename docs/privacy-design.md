@@ -18,6 +18,8 @@ Per key it stores provider, fingerprint, format prefix, last 4, variable name, w
 - **Network:** none, unless you pass `--push`.
 - **`--push` sends**, per finding and nothing else: `provider, fingerprint, prefix, last4, host ("local"), ref (file path, with your home shown as ~), varName, exposure, context ("local_dev"), runtimeRef, tool, agentReadable, fileMode, gitTracked`, with your workspace token. A test checks the exact field list.
 
+- **`keyshift mcp`** (for coding agents) runs the same scan on request and gives the agent variable names, files, lines, last 4 and flags. With `KEYSHIFT_TOKEN` it also calls `/api/mcp` for the workspace tools; tracking a scan sends the same fields as `--push`. When a rotation is recorded with a file, the new key is hashed locally and only its fingerprint, prefix and last 4 are sent.
+
 ## Known-leak list
 Holds hashes only (`hash_prefix`, `hash_suffix`, first seen, source class). A customer can add the hash of a key they declared exposed in an incident (off by default, withdrawable). Keyshift never tries a collected key against a provider.
 

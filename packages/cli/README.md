@@ -13,6 +13,14 @@ npx https://usekeyshift.dev/keyshift.tgz scan --json
 - **Flags:** inline keys in agent configs, world-readable files, files tracked in git, `.env` files not in `.gitignore`, public prefixes.
 - **Zero dependencies**, one file you can read: [`keyshift.mjs`](keyshift.mjs).
 
+## For coding agents
+
+`keyshift mcp` lets Claude Code, Cursor or any MCP client scan the project without seeing a key. Make a token in KeyShift (Settings, Agents) to add your workspace:
+
+```
+claude mcp add keyshift --env KEYSHIFT_TOKEN=ksm_... -- npx -y https://usekeyshift.dev/keyshift-2.tgz mcp
+```
+
 `--push` sends fingerprints and metadata to your Keyshift workspace, with `KEYSHIFT_TOKEN`. Exactly what it sends: [privacy design](../../docs/privacy-design.md).
 
 Config locations change between tool versions; the list in `homeCandidates()` is best effort.

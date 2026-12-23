@@ -1,6 +1,6 @@
 {
   "name": "keyshift-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find AI provider keys on your machine: env files, agent and MCP configs, shell profiles. No network unless you ask.",
   "type": "module",
   "bin": {

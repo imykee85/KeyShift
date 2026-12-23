@@ -192,7 +192,9 @@ export async function setVerifiedCaps(orgId: string, caps: { key?: string; finge
   return saved;
 }
 
-export async function markRotated(orgId: string, ids: string[], by: string, method: string, newFingerprint?: string | null) {
+export async function markRotated(orgId: string, ids: string[], by: string, method: string, newFingerprint?: string | null, tail?: { last4?: unknown; prefix?: unknown }) {
+  const last4 = typeof tail?.last4 === "string" && /^[\x21-\x7e]{4}$/.test(tail.last4) ? tail.last4 : null;
+  const prefix = typeof tail?.prefix === "string" && PREFIXES.includes(tail.prefix) ? tail.prefix : null;
   if (newFingerprint && !/^[a-f0-9]{64}$/.test(newFingerprint)) throw new HttpError(400, "A fingerprint is a SHA-256 hex string.");
   if (newFingerprint && (await db.key.count({ where: { orgId, id: { in: ids }, fingerprint: newFingerprint } }))) throw new HttpError(409, "That is the same key as before. Make a new one at the provider, then paste it here.");
   const keys = await db.key.findMany({ where: { id: { in: ids }, orgId } });
@@ -205,7 +207,7 @@ export async function markRotated(orgId: string, ids: string[], by: string, meth
         if (clash && clash.id !== k.id) throw new HttpError(409, "That new key is already tracked as another key.");
       }
       await tx.rotation.create({ data: { keyId: k.id, rotatedBy: by, method, oldFingerprint: k.fingerprint, newFingerprint: ids.length === 1 ? newFingerprint ?? null : null } });
-      await tx.key.update({ where: { id: k.id }, data: { lastRotatedAt: today, playbook: {}, liveStatus: null, liveCheckedAt: null, ...(newFingerprint && ids.length === 1 ? { fingerprint: newFingerprint } : {}) } });
+      await tx.key.update({ where: { id: k.id }, data: { lastRotatedAt: today, playbook: {}, liveStatus: null, liveCheckedAt: null, ...(newFingerprint && ids.length === 1 ? { fingerprint: newFingerprint, ...(last4 ? { last4, prefix } : {}) } : {}) } });
       // The value sitting in a repo is the old one: it no longer opens anything, so it stops counting against this key.
       await tx.keyLocation.deleteMany({ where: { keyId: k.id, host: "github", gitTracked: true } });
       await tx.alert.updateMany({ where: { orgId, keyId: k.id, kind: { in: ["rotation_due", "exposure"] }, ackedAt: null }, data: { ackedAt: new Date() } });

@@ -37,16 +37,16 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
   }
   async function rotated() {
     setErr(null);
-    let newFingerprint: string | null = null;
+    let newFingerprint: string | null = null, newLast4: string | undefined, newPrefix: string | null = null;
     if (newKey.trim()) {
       // The new key is hashed here and only its fingerprint is sent. Check it is a real key of the same provider first.
       const name = (k.locations.find((l) => l.varName)?.varName ?? k.label).replace(/[^A-Za-z0-9_]/g, "_");
       const f = await scanText(`${name}=${newKey.trim()}`, "pasted", sha256Hex);
       setNewKey("");
       if (!f.length) { setErr("That doesn't look like a key. Leave the box empty to record the rotation without it."); return; }
-      newFingerprint = f[0].fingerprint;
+      newFingerprint = f[0].fingerprint; newLast4 = f[0].last4; newPrefix = f[0].prefix;
     }
-    try { await api("/api/rotations", { body: { ids: [id], method: done === steps.length ? "playbook" : "manual", newFingerprint } }); toast("Rotation recorded. Reminder reset."); window.scrollTo({ top: 0, behavior: "smooth" }); await reload(); } catch (e) { setErr(e as ApiError); }
+    try { await api("/api/rotations", { body: { ids: [id], method: done === steps.length ? "playbook" : "manual", newFingerprint, newLast4, newPrefix } }); toast("Rotation recorded. Reminder reset."); window.scrollTo({ top: 0, behavior: "smooth" }); await reload(); } catch (e) { setErr(e as ApiError); }
   }
   async function remove() {
     try { await api(`/api/keys/${id}`, { method: "DELETE" }); router.push("/app/keys"); } catch (e) { setErr(e as ApiError); }

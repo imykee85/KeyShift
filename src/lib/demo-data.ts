@@ -15,7 +15,7 @@ export async function demoApi<T>(path: string, body: Obj | undefined, fail: (m: 
       const k = keys().find((x) => x.id === id); if (!k) continue;
       const now = new Date().toISOString(), days = k.rotationDays as number, safe = !k.public && !k.hardcoded;
       moved.detail[id].rotations.unshift({ id: now, method: "manual", by: "You", at: now, newFingerprint: null });
-      if (body.newFingerprint) k.fingerprint = body.newFingerprint;
+      if (body.newFingerprint) { k.fingerprint = body.newFingerprint; if (body.newLast4) k.last4 = body.newLast4; }
       Object.assign(k, { lastRotatedAt: now.slice(0, 10), risk: { ...(k.risk as Obj), dueInDays: days, ...(safe ? { score: 0, level: "Healthy", reasons: [] } : { reasons: ((k.risk as Obj).reasons as string[]).filter((r) => !/overdue|rotat|due/i.test(r)) }) } });
     }
     return clone({ ok: true });

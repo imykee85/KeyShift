@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// keyshift: find AI provider keys on this machine. Zero dependencies. Makes NO network call unless you pass --push.
+// keyshift: find AI provider keys on this machine. Zero dependencies. Makes NO network call unless you pass --push,
+// or run `keyshift mcp` with KEYSHIFT_TOKEN set.
 // What it reads, prints and sends: docs/privacy-design.md. It never prints or sends a key value.
 import { readFileSync, statSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, relative, resolve, basename, sep } from "node:path";
 import { homedir, platform } from "node:os";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { createInterface } from "node:readline";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 /* ===== detection: copied verbatim from public/scanner.html (a test keeps them equal) ===== */
 
@@ -274,13 +276,92 @@ export function pushPayload(r, runtime) {
   return { keys: r.findings.map((f) => ({ provider: f.provider, fingerprint: f.fingerprint, prefix: f.prefix, last4: f.last4, host: "local", ref: f.file, varName: f.varName, exposure: f.exposure, context: "local_dev", runtimeRef: runtime, tool: f.tool, agentReadable: !!f.agentReadable, fileMode: f.fileMode, gitTracked: f.gitTracked })) };
 }
 
+// The bare domain redirects to www, and a redirect drops the token: always call www.
+const baseUrl = () => (process.env.KEYSHIFT_URL || "https://www.usekeyshift.dev").replace(/^https:\/\/usekeyshift\.dev/, "https://www.usekeyshift.dev");
+async function push(r, runtime) {
+  const res = await fetch(new URL("/api/ingest/keys", baseUrl()), { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.KEYSHIFT_TOKEN}` }, body: JSON.stringify(pushPayload(r, runtime)) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`KeyShift answered ${res.status}: ${j.error ?? ""}`);
+  return j;
+}
+
+/* ===== keyshift mcp: the same scan for a coding agent, over stdio. The agent gets names, places and last 4, never a value. ===== */
+const LOCAL_RULES = "KeyShift finds API keys in this project without revealing them. Never ask the developer to paste a key into the chat, never open a file just to read a key, and never print one. Refer to keys by variable name and last 4 characters.";
+const SCAN_TOOL = { name: "scan_project", title: "Scan this project for keys", annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, description: "Looks for API keys in this project's env, config and agent files, on this machine. Returns the variable, file, line, last 4 characters and what is wrong (tracked in git, readable by agents, shipped to browsers). Never returns a value. Set track to add what it finds to the developer's KeyShift workspace.", inputSchema: { type: "object", additionalProperties: false, properties: { dir: { type: "string", description: "Project folder. Default: the current one." }, include_home: { type: "boolean", description: "Also look at agent configs and shell profiles in the home folder. Ask the developer first. Default false." }, track: { type: "boolean", description: "Also add the keys to the workspace: fingerprints, names and places only. Ask the developer first. Default false." } } } };
+
+export async function mcpAnswer(m) {
+  const id = m?.id ?? null, ok = (result) => ({ jsonrpc: "2.0", id, result }), bad = (code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
+  const say = (v, isError = false) => ok({ content: [{ type: "text", text: typeof v === "string" ? v : JSON.stringify(v) }], ...(isError ? { isError: true } : {}) });
+  if (!m || m.jsonrpc !== "2.0" || typeof m.method !== "string") return bad(-32600, "Invalid request");
+  if (m.id === undefined) return null;
+  const token = process.env.KEYSHIFT_TOKEN;
+  const remote = async (msg) => {
+    const r = await fetch(new URL("/api/mcp", baseUrl()), { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${token}` }, body: JSON.stringify(msg), signal: AbortSignal.timeout(30000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `KeyShift answered ${r.status}`);
+    return j;
+  };
+  if (m.method === "ping") return ok({});
+  if (m.method === "initialize") {
+    const known = ["2025-06-18", "2025-03-26", "2024-11-05"], v = m.params?.protocolVersion;
+    let more = "";
+    if (token) more = await remote({ ...m, id: 1 }).then((r) => "\n" + (r.result?.instructions ?? ""), () => "");
+    return ok({ protocolVersion: known.includes(v) ? v : known[0], capabilities: { tools: {} }, serverInfo: { name: "keyshift", title: "KeyShift", version: VERSION }, instructions: LOCAL_RULES + more });
+  }
+  if (m.method === "tools/list") {
+    let rest = [];
+    if (token) try { rest = (await remote({ jsonrpc: "2.0", id: 1, method: "tools/list" })).result?.tools ?? []; } catch (e) { console.error("keyshift: workspace tools are unavailable:", e.message); }
+    // The local server works out the new key's fingerprint itself, from the file, so the agent never handles it.
+    rest = rest.map((t) => { if (t.name !== "mark_rotated") return t; const { new_fingerprint, new_last4, new_prefix, ...p } = t.inputSchema.properties; return { ...t, inputSchema: { ...t.inputSchema, properties: { ...p, new_key_file: { type: "string", description: "The local file that now holds the new key, for example .env.local, so KeyShift can track it. Optional." }, variable: { type: "string", description: "The variable's name in that file" } } } }; });
+    return ok({ tools: [SCAN_TOOL, ...rest] });
+  }
+  if (m.method !== "tools/call") return bad(-32601, "Method not found");
+  const name = m.params?.name, a = { ...(m.params?.arguments ?? {}) };
+  try {
+    if (name === "scan_project") {
+      const dir = resolve(typeof a.dir === "string" && a.dir ? a.dir : ".");
+      if (!existsSync(dir) || !statSync(dir).isDirectory()) return say("That folder does not exist.", true);
+      const r = await scan({ root: dir, home: a.include_home === true });
+      const out = { files_checked: r.files, found: r.findings.length, keys: [...r.findings].sort((x, y) => flagsOf(y).length - flagsOf(x).length).map((f) => ({ variable: f.varName, provider: PROVIDER_LABEL(f.provider), ends_in: f.last4, file: f.file, line: f.line, problems: flagsOf(f) })) };
+      const advice = Object.entries({ agentReadable: (f) => f.agentReadable, worldReadable: (f) => f.worldReadable, gitTracked: (f) => f.gitTracked, public: (f) => f.exposure === "public" }).filter(([, is]) => r.findings.some(is)).map(([k]) => ADVICE[k]);
+      if (advice.length) out.advice = advice;
+      if (a.track === true && r.findings.length) {
+        if (!token) out.tracked = "Not tracked: no workspace is connected. In KeyShift: Settings, Agents.";
+        else out.tracked = await push(r, `local:${basename(dir)}`).then((j) => ({ new: j.added, already_tracked: j.updated }), (e) => `Not tracked: ${e.message}`);
+      }
+      return say(out);
+    }
+    if (!token) return say("No workspace is connected. The developer can make a token in KeyShift: Settings, Agents.", true);
+    if (name === "mark_rotated" && a.new_key_file) {
+      const p = resolve(String(a.new_key_file)), want = String(a.variable ?? "");
+      if (!existsSync(p) || statSync(p).size > MAX) return say("That file could not be read.", true);
+      const hits = (await scanText(readFileSync(p, "utf8"), basename(p), sha256)).filter((k) => !want || k.locations.some((l) => l.variable === want));
+      if (hits.length !== 1) return say(hits.length ? "That file holds several keys. Say which variable is the new one." : "No key was found there. Check the file and variable name, or leave them out.", true);
+      Object.assign(a, { new_fingerprint: hits[0].fingerprint, new_last4: hits[0].last4, new_prefix: hits[0].prefix ?? "" });
+    }
+    delete a.new_key_file; delete a.variable;
+    const r = await remote({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: a } });
+    return r.error ? bad(r.error.code, r.error.message) : ok(r.result);
+  } catch (e) { return say(e?.name === "TimeoutError" ? "KeyShift did not answer in time." : String(e?.message ?? "Something went wrong."), true); }
+}
+async function serve() {
+  let chain = Promise.resolve();
+  for await (const line of createInterface({ input: process.stdin })) {
+    if (!line.trim()) continue;
+    let m; try { m = JSON.parse(line); } catch { m = null; }
+    chain = chain.then(async () => { const r = await mcpAnswer(m); if (r) process.stdout.write(JSON.stringify(r) + "\n"); });
+  }
+  await chain;
+}
+
 async function main(argv) {
   const args = argv.slice(2);
   if (args.includes("--version")) return console.log(VERSION);
   if (!args.length || args[0] === "help" || args.includes("--help")) {
-    console.log(`keyshift ${VERSION}\n\nUsage: keyshift scan [dir] [--file path ...] [--no-home] [--json] [--push] [--runtime name] [--fail-on-flags]\n\n  scan            Look for AI provider keys in project env and config files, agent/MCP configs and shell profiles.\n  --no-home       Skip files in your home directory.\n  --json          Print findings as JSON (fingerprints, never values).\n  --push          Send fingerprints and metadata to Keyshift (needs KEYSHIFT_TOKEN; KEYSHIFT_URL defaults to https://usekeyshift.dev).\n  --runtime NAME  Runtime label for --push (default: local:<folder name>).\n  --fail-on-flags Exit 1 if any finding is flagged (for CI).\n\nWithout --push, keyshift makes no network calls.`);
+    console.log(`keyshift ${VERSION}\n\nUsage: keyshift scan [dir] [--file path ...] [--no-home] [--json] [--push] [--runtime name] [--fail-on-flags]\n\n  scan            Look for AI provider keys in project env and config files, agent/MCP configs and shell profiles.\n  --no-home       Skip files in your home directory.\n  --json          Print findings as JSON (fingerprints, never values).\n  --push          Send fingerprints and metadata to Keyshift (needs KEYSHIFT_TOKEN; KEYSHIFT_URL defaults to https://www.usekeyshift.dev).\n  --runtime NAME  Runtime label for --push (default: local:<folder name>).\n  --fail-on-flags Exit 1 if any finding is flagged (for CI).\n\n       keyshift mcp\n\n  mcp             Serve a coding agent (Claude Code, Cursor). Set KEYSHIFT_TOKEN to add your workspace.\n\nWithout --push or a token, keyshift makes no network calls.`);
     return;
   }
+  if (args[0] === "mcp") return serve();
   if (args[0] !== "scan") { console.error(`Unknown command "${args[0]}". Try: keyshift scan`); process.exitCode = 2; return; }
   const dir = args[1] && !args[1].startsWith("--") ? args[1] : ".";
   const extra = []; args.forEach((a, i) => { if (a === "--file" && args[i + 1]) extra.push(args[i + 1]); });
@@ -288,11 +369,8 @@ async function main(argv) {
   const r = await scan({ root: dir, home: !args.includes("--no-home"), extra });
   console.log(args.includes("--json") ? JSON.stringify({ files: r.files, findings: r.findings }, null, 2) : report(r));
   if (args.includes("--push") && r.findings.length) {
-    const token = process.env.KEYSHIFT_TOKEN, base = process.env.KEYSHIFT_URL || "https://usekeyshift.dev";
-    if (!token) { console.error("Set KEYSHIFT_TOKEN (Settings → Spend runner → Make a token) to push."); process.exitCode = 1; return; }
-    const res = await fetch(new URL("/api/ingest/keys", base), { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(pushPayload(r, rt)) });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) { console.error(`Keyshift answered ${res.status}: ${j.error ?? ""}`); process.exitCode = 1; return; }
+    if (!process.env.KEYSHIFT_TOKEN) { console.error("Set KEYSHIFT_TOKEN (Settings → Spend runner → Make a token) to push."); process.exitCode = 1; return; }
+    let j; try { j = await push(r, rt); } catch (e) { console.error(e.message); process.exitCode = 1; return; }
     console.log(`Pushed: ${j.added} new, ${j.updated} already tracked${j.leakMatches ? `, ${j.leakMatches} found in the known-leak list (an incident was opened)` : ""}.`);
   }
   if (args.includes("--fail-on-flags") && r.findings.some((f) => flagsOf(f).length)) process.exitCode = 1;

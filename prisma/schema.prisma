@@ -13,6 +13,7 @@ datasource db {
 model Org {
   githubInstalls GithubInstall[]
   vercelInstalls VercelInstall[]
+  agentTokens AgentToken[]
   watchedRepos WatchedRepo[]
   ignoredKeys IgnoredKey[]
   id                  String    @id
@@ -247,6 +248,22 @@ model ScanCount {
   day DateTime @id @db.Date
   n   Int      @default(0)
   @@map("scan_counts")
+}
+
+// A coding agent's access (MCP). Belongs to one person in one workspace; only the token's hash is kept.
+model AgentToken {
+  id         String    @id @default(cuid())
+  orgId      String    @map("org_id")
+  org        Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId     String    @map("user_id")
+  userName   String    @default("") @map("user_name")
+  name       String
+  tokenHash  String    @unique @map("token_hash")
+  canWrite   Boolean   @default(false) @map("can_write")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  @@index([orgId])
+  @@map("agent_tokens")
 }
 
 model VercelInstall {
