@@ -395,6 +395,9 @@ const frame=t=>{raf=0;
 const kick=()=>{if(!raf&&seen)raf=requestAnimationFrame(frame)};
 $('rot').onclick=()=>{from={m:mix,c:[...S.cuts]};safe=!safe;if(safe)n=(n+1)%K.length;say();setTimeout(()=>{scene&&scene.engrave(K[n].t);kick()},calm?0:560);if(calm){mix=safe?1:0;S.cuts=[...K[n].c]}else start=performance.now();kick()};
 say();
+/* The key turns by itself every few seconds; a tap restarts the wait. Still when off screen, in a hidden tab or with reduced motion. */
+let auto=0;const again=()=>{clearInterval(auto);if(!calm)auto=setInterval(()=>{if(scene&&seen&&!document.hidden&&!start)$('rot').click()},4500)};
+$('rot').addEventListener('click',again);again();
 const boot=()=>{scene=KeyScene(cv);if(scene){scene.engrave(K[n].t);scene.size()}else{cv.remove();const d=document.createElement('div');d.className='still';d.innerHTML=glyph(K[0].c);hero.prepend(d)}lay();kick()};
 boot();if(document.fonts)document.fonts.load('600 60px "JetBrains Mono"').then(()=>document.fonts.ready).then(()=>{scene&&scene.engrave(K[n].t);kick()});
 const roS=new ResizeObserver(()=>{if(scene){scene.size();lay();kick()}});if(cv.isConnected)roS.observe(cv);
