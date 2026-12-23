@@ -35,7 +35,7 @@ export default function IncidentPage({ params }: { params: Promise<{ id: string 
   return (
     <>
       <div className="head">
-        <div><Link href="/app/incident" className="muted" style={{ fontSize: 15 }}>← Incidents</Link>
+        <div><Link href="/app/incident" className="muted" style={{ fontSize: 16.5 }}>← Incidents</Link>
           <h1 style={{ marginTop: 6 }}>{i.sourceName}</h1>
           <p>{SOURCE_KINDS.find((k) => k.id === i.sourceKind)?.label}{i.version ? ` ${i.version}` : ""} · window {i.windowStart ? i.windowStart.slice(0, 10) : "unknown"} to {i.windowEnd ? i.windowEnd.slice(0, 10) : i.windowStart ? "ongoing" : "unknown"}{i.runtimes.length ? ` · runs in ${i.runtimes.join(", ")}` : ""}</p></div>
         <div className="row-btns"><span className={`pill ${i.verification === "vendor_confirmed" ? "ok" : "warn"}`}>{i.verification === "vendor_confirmed" ? "Vendor-confirmed" : "Unverified report"}</span>{i.statementUrl && <a className="btn small" href={i.statementUrl} target="_blank" rel="noopener noreferrer">Vendor statement</a>}<span className={`pill ${open ? "crit" : "ok"}`}>{i.status}</span></div>
@@ -56,7 +56,7 @@ export default function IncidentPage({ params }: { params: Promise<{ id: string 
           if (!rows.length) return null;
           return (
             <div key={ev}>
-              <div className="fhead pad" style={{ paddingBottom: 4 }}><span className="label">{title}</span><span className="muted" style={{ fontSize: 15 }}>{EVIDENCE_HELP[ev]}</span></div>
+              <div className="fhead pad" style={{ paddingBottom: 4 }}><span className="label">{title}</span><span className="muted" style={{ fontSize: 16.5 }}>{EVIDENCE_HELP[ev]}</span></div>
               <div className="list">{rows.map((r) => (
                 <div key={r.keyId} className={`item check3 ${r.state === "to_rotate" && (r.evidence === "exposed" || r.evidence === "abuse_signal") ? "is-hot" : ""}`} style={{ alignItems: "start", cursor: "default" }}>
                   <input type="checkbox" style={{ marginTop: 8 }} disabled={!open || r.state !== "to_rotate" || blocked || r.evidence === "rotated_after"} checked={r.state === "rotated" || pick.has(r.keyId)} onChange={(e) => { const p = new Set(pick); if (e.target.checked) p.add(r.keyId); else p.delete(r.keyId); setPick(p); }} aria-label={`Rotate ${r.label}`} />
@@ -65,9 +65,9 @@ export default function IncidentPage({ params }: { params: Promise<{ id: string 
                     <div><Link href={`/app/keys/${r.keyId}`} className="iname" style={{ textDecoration: "none" }}>{r.label}</Link>
                       <div className="imeta"><span>{r.provider}</span><span className="mono">{(r.prefix ?? "") + "…" + r.last4}</span>{r.otherHosts.length > 0 && <span className="pill warn">{i.sourceKind === "host" ? `also on ${r.otherHosts.join(", ")}: update there before revoking` : `lives on ${r.otherHosts.join(", ")}: update every one`}</span>}{r.exposed && <span className="pill crit">in browser or code</span>}</div></div>
                     {r.evidence === "rotated_after" && r.state === "to_rotate" && open && <label className="check"><input type="checkbox" onChange={() => send({ keys: [{ keyId: r.keyId, action: "confirm_revoked" }] }, "Old key confirmed revoked.")} />Confirm the old key was revoked at the provider</label>}
-                    {r.state === "to_rotate" && open && <div className="row-btns" style={{ flexWrap: "nowrap" }}><input value={reasons[r.keyId] ?? ""} onChange={(e) => setReasons({ ...reasons, [r.keyId]: e.target.value })} placeholder="Accept the risk: one-line reason" maxLength={200} style={{ fontSize: 15, padding: "7px 10px" }} /><button className="small" disabled={!reasons[r.keyId]?.trim()} onClick={() => send({ keys: [{ keyId: r.keyId, action: "accept", reason: reasons[r.keyId] }] }, "Recorded as accepted risk.")}>Accept</button></div>}
-                    {r.state === "accepted_risk" && <span className="muted" style={{ fontSize: 15 }}>Accepted: {r.reason} {open && <button className="small" onClick={() => send({ keys: [{ keyId: r.keyId, action: "reopen" }] })}>Undo</button>}</span>}
-                    {(r.evidence === "exposed" || r.evidence === "abuse_signal") && <label className="check" style={{ fontSize: 15 }}><input type="checkbox" checked={r.contributed} onChange={(e) => send({ keys: [{ keyId: r.keyId, action: e.target.checked ? "contribute" : "withdraw" }] }, e.target.checked ? "Its hash was added to the known-leak list." : "Withdrawn.")} /><span className="muted">Add this exposed value's hash to KeyShift's known-leak list (only a one-way hash; you can withdraw it)</span></label>}
+                    {r.state === "to_rotate" && open && <div className="row-btns" style={{ flexWrap: "nowrap" }}><input value={reasons[r.keyId] ?? ""} onChange={(e) => setReasons({ ...reasons, [r.keyId]: e.target.value })} placeholder="Accept the risk: one-line reason" maxLength={200} style={{ fontSize: 16.5, padding: "7px 10px" }} /><button className="small" disabled={!reasons[r.keyId]?.trim()} onClick={() => send({ keys: [{ keyId: r.keyId, action: "accept", reason: reasons[r.keyId] }] }, "Recorded as accepted risk.")}>Accept</button></div>}
+                    {r.state === "accepted_risk" && <span className="muted" style={{ fontSize: 16.5 }}>Accepted: {r.reason} {open && <button className="small" onClick={() => send({ keys: [{ keyId: r.keyId, action: "reopen" }] })}>Undo</button>}</span>}
+                    {(r.evidence === "exposed" || r.evidence === "abuse_signal") && <label className="check" style={{ fontSize: 16.5 }}><input type="checkbox" checked={r.contributed} onChange={(e) => send({ keys: [{ keyId: r.keyId, action: e.target.checked ? "contribute" : "withdraw" }] }, e.target.checked ? "Its hash was added to the known-leak list." : "Withdrawn.")} /><span className="muted">Add this exposed value's hash to KeyShift's known-leak list (only a one-way hash; you can withdraw it)</span></label>}
                   </div>
                   <div className="row-btns" style={{ justifyContent: "flex-end" }}><span className={`pill ${EV_CLS[r.evidence]}`}>{EVIDENCE_LABEL[r.evidence]}</span>{r.state === "rotated" && <span className="pill ok">rotated</span>}<Link className="btn small" href={`/app/keys/${r.keyId}`}>Playbook</Link></div>
                 </div>
@@ -82,15 +82,15 @@ export default function IncidentPage({ params }: { params: Promise<{ id: string 
           <div className="pad" style={{ display: "grid", gap: 10 }}>
             <div className="code-block" style={{ whiteSpace: "pre-wrap" }}>{i.statusText}</div>
             <div className="row-btns" style={{ flexWrap: "nowrap" }}><input value={next} onChange={(e) => setNext(e.target.value)} placeholder="Next update, e.g. 16:00 UTC" maxLength={120} aria-label="Next update" /><button className="small" onClick={() => send({ nextUpdate: next }, "Saved.")}>Save</button></div>
-            <p className="muted" style={{ fontSize: 15 }}>Built only from what you entered. It never names a cause.</p>
+            <p className="muted" style={{ fontSize: 16.5 }}>Built only from what you entered. It never names a cause.</p>
           </div>
         </section>
         <section className="panel">
           <div className="panel-h"><h2>Beyond the keys</h2></div>
-          <ul className="pad muted" style={{ margin: 0, paddingLeft: 34, display: "grid", gap: 6, fontSize: 16 }}>{BEYOND_KEYS[i.sourceKind].map((t) => <li key={t}>{t}</li>)}</ul>
+          <ul className="pad muted" style={{ margin: 0, paddingLeft: 34, display: "grid", gap: 6, fontSize: 17.5 }}>{BEYOND_KEYS[i.sourceKind].map((t) => <li key={t}>{t}</li>)}</ul>
           <div className="pad" style={{ borderTop: "1px solid var(--line)" }}>
             {open ? <button className="primary" disabled={!i.canClose} onClick={() => send({ close: true }, "Incident closed.")}>Close incident</button> : <button onClick={() => send({ reopen: true })}>Reopen</button>}
-            {open && !i.canClose && <p className="muted" style={{ fontSize: 15, marginTop: 8 }}>Closes once every key is rotated, not affected, or accepted as a risk with a reason.</p>}
+            {open && !i.canClose && <p className="muted" style={{ fontSize: 16.5, marginTop: 8 }}>Closes once every key is rotated, not affected, or accepted as a risk with a reason.</p>}
           </div>
         </section>
       </div>

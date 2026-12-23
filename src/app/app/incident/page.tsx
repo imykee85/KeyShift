@@ -49,7 +49,7 @@ function Declare() {
           {data.incidents.map((i) => (
             <Link key={i.id} href={`/app/incident/${i.id}`} className="item two">
               <div><b>{i.sourceName}</b><div className="imeta"><span>{SOURCE_KINDS.find((k) => k.id === i.sourceKind)?.label}</span><span>{new Date(i.createdAt).toLocaleDateString()}</span><span>{i.verification === "vendor_confirmed" ? "vendor-confirmed" : "unverified report"}</span></div></div>
-              <div className="row-btns"><span className="muted num" style={{ fontSize: 15 }}>{i.done}/{i.total} rotated</span><span className={`pill ${i.status === "open" ? "crit" : "ok"}`}>{i.status}</span></div>
+              <div className="row-btns"><span className="muted num" style={{ fontSize: 16.5 }}>{i.done}/{i.total} rotated</span><span className={`pill ${i.status === "open" ? "crit" : "ok"}`}>{i.status}</span></div>
             </Link>
           ))}
         </div></section>
@@ -74,7 +74,7 @@ function Declare() {
             </div>
           )}
           <div><button className="primary" disabled={!name.trim() || busy || me?.plan === "free"} onClick={() => declare()}>Declare and show what to rotate</button></div>
-          <p className="muted" style={{ fontSize: 15 }}>KeyShift shows what was <b>exposed</b>, not what was stolen. Facts about the incident come only from what you type and the vendor's statement.</p>
+          <p className="muted" style={{ fontSize: 16.5 }}>KeyShift shows what was <b>exposed</b>, not what was stolen. Facts about the incident come only from what you type and the vendor's statement.</p>
         </div>
       </section>
     </>

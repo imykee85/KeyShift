@@ -43,7 +43,7 @@ function SpendInner() {
           <div className="row-btns">
             <label className="field" style={{ minWidth: 240 }}><span>Key</span><select value={keyId} onChange={(e) => setKeyId(e.target.value)}>{ai.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.providerName} …{x.last4})</option>)}</select></label>
           </div>
-          {key && <section className="panel"><div className="panel-h"><h2>{key.label}</h2><span className="label">30 days {fmtUsd(key.spend30)}</span></div><div className="pad"><SpendChart series={key.series} sensitivity={k} height={220} /><p className="muted" style={{ fontSize: 15, marginTop: 8 }}>Dashed line: 14-day median. Dotted orange: spike threshold. Orange bars: flagged days.</p></div></section>}
+          {key && <section className="panel"><div className="panel-h"><h2>{key.label}</h2><span className="label">30 days {fmtUsd(key.spend30)}</span></div><div className="pad"><SpendChart series={key.series} sensitivity={k} height={220} /><p className="muted" style={{ fontSize: 16.5, marginTop: 8 }}>Dashed line: 14-day median. Dotted orange: spike threshold. Orange bars: flagged days.</p></div></section>}
           <div className="grid2">
             <section className="panel">
               <div className="panel-h"><h2>Add spend</h2></div>
@@ -56,14 +56,14 @@ function SpendInner() {
                 <label className="field"><span>Or import CSV (YYYY-MM-DD,amount per line)</span><textarea rows={5} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={"2026-10-01,38.20\n2026-10-02,41.05"} /></label>
                 <div className="row-btns"><button disabled={!csv.trim() || !keyId} onClick={() => save({ csv }, (r) => `${r.saved} days imported.`)}>Import</button>
                   <label className="btn small">Choose CSV file<input type="file" accept=".csv,text/csv,text/plain" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setCsv(await f.text()); e.target.value = ""; }} /></label></div>
-                <p className="muted" style={{ fontSize: 15 }}>Or send spend automatically every day with the runner (Settings → Spend runner).</p>
+                <p className="muted" style={{ fontSize: 16.5 }}>Or send spend automatically every day with the runner (Settings → Spend runner).</p>
               </div>
             </section>
             <section className="panel">
               <div className="panel-h"><h2>Spike sensitivity</h2><span className="label mono">k = {k}</span></div>
               <div className="pad" style={{ display: "grid", gap: 10 }}>
                 <input type="range" min={2.5} max={7} step={0.5} value={k} onChange={(e) => setK(Number(e.target.value))} onMouseUp={(e) => saveK(Number((e.target as HTMLInputElement).value))} onTouchEnd={(e) => saveK(Number((e.target as HTMLInputElement).value))} onKeyUp={(e) => saveK(Number((e.target as HTMLInputElement).value))} disabled={!settings.data?.isAdmin} aria-label="Spike sensitivity" />
-                <div className="row-btns" style={{ justifyContent: "space-between", fontSize: 15 }}><span className="muted">2.5 · more alerts</span><span className="muted">7 · fewer alerts</span></div>
+                <div className="row-btns" style={{ justifyContent: "space-between", fontSize: 16.5 }}><span className="muted">2.5 · more alerts</span><span className="muted">7 · fewer alerts</span></div>
                 <h2 style={{ marginTop: 10 }}>Spike log</h2>
                 {flagged.length ? <div className="list">{flagged.map((d) => <div key={d} className="item two"><span className="mono">{d}</span><span className="pill crit">{fmtUsd(key!.series.find((s) => s.day === d)!.usd)}</span></div>)}</div> : <p className="muted">No spikes at this sensitivity.</p>}
               </div>

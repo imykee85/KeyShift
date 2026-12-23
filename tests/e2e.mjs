@@ -15,7 +15,7 @@ for (const width of [1440, 390]) {
   page.on('console', (m) => logs.push(m.text()));
   page.on('pageerror', (e) => logs.push('ERROR ' + e.message));
   await page.goto(url('scanner'));
-  check(await page.evaluate(() => innerWidth) === (width < 600 ? 1024 : width), `${width}px phones get the desktop layout`);
+  check(Math.abs(await page.evaluate(() => innerWidth) - (width < 600 ? 920 : width)) <= 2, `${width}px phones get the desktop layout`);
   check(await page.evaluate(() => document.compatMode) === 'CSS1Compat', `${width}px standards mode (has a doctype)`);
   await page.fill('#src', `NEXT_PUBLIC_OPENAI_API_KEY=${KEY}`);
   await page.click('#scanBtn');

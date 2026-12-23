@@ -17,7 +17,7 @@ export default function Radius() {
   async function add() { setErr(null); try { await api("/api/components", { body: form }); toast("Component saved."); setForm({ ...form, name: "", version: "", runtimes: [] }); reload(); } catch (e) { setErr(e as ApiError); } }
   return (
     <>
-      <div className="head"><div><Link href="/app/keys" className="muted" style={{ fontSize: 15 }}>← Keys</Link><h1 style={{ marginTop: 6 }}>Blast radius map</h1><p>Any code running in a runtime can read every key in it. Fewer keys per runtime means a smaller incident.</p></div></div>
+      <div className="head"><div><Link href="/app/keys" className="muted" style={{ fontSize: 16.5 }}>← Keys</Link><h1 style={{ marginTop: 6 }}>Blast radius map</h1><p>Any code running in a runtime can read every key in it. Fewer keys per runtime means a smaller incident.</p></div></div>
       <ErrorNote error={err} />
       <section className="panel tbl">
         {data.runtimes.length ? <table><thead><tr><th>Runtime</th><th>AI keys</th><th>Other secrets</th><th>Hosts</th><th>Known components</th></tr></thead><tbody>
@@ -41,7 +41,7 @@ export default function Radius() {
         <div className="list">{data.components.filter((c) => c.kind !== "host" && c.kind !== "vendor").map((c) => (
           <div key={c.id} className="item two">
             <div><b>{c.name}</b>{c.version && <span className="muted"> {c.version}</span>}<div className="imeta"><span>{c.kind}</span><span>{c.runtimes.join(", ") || "runtime not set"}</span></div></div>
-            <div className="row-btns"><label className="check" style={{ fontSize: 15 }}><input type="checkbox" checked={c.highConcentration} onChange={async (e) => { await api(`/api/components/${c.id}`, { method: "PATCH", body: { highConcentration: e.target.checked } }).catch((x) => setErr(x)); reload(); }} />Holds many keys (gateway)</label><Link className="btn small" href={`/app/incident?kind=${c.kind}&name=${encodeURIComponent(c.name)}`}>Declare incident</Link></div>
+            <div className="row-btns"><label className="check" style={{ fontSize: 16.5 }}><input type="checkbox" checked={c.highConcentration} onChange={async (e) => { await api(`/api/components/${c.id}`, { method: "PATCH", body: { highConcentration: e.target.checked } }).catch((x) => setErr(x)); reload(); }} />Holds many keys (gateway)</label><Link className="btn small" href={`/app/incident?kind=${c.kind}&name=${encodeURIComponent(c.name)}`}>Declare incident</Link></div>
           </div>
         ))}</div>
         <div className="pad" style={{ display: "grid", gap: 16, borderTop: "1px solid var(--line)", paddingTop: 20 }}>

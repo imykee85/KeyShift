@@ -24,9 +24,9 @@ export default function AuditPanel({ plan }: { plan: string }) {
               <a className="btn primary" style={{ alignSelf: "end" }} href={`/api/export?format=pdf&from=${from}&to=${to}`}>Download PDF</a>
               <a className="btn" style={{ alignSelf: "end" }} href={`/api/export?format=csv&from=${from}&to=${to}`}>Download CSV</a>
             </div>
-            <p className="muted" style={{ fontSize: 15 }}>Evidence to support your own security questionnaires and audits: inventory with fingerprints, rotation history and policy adherence, caps, incidents and time to resolve. Never a key value. Not an audit opinion.</p>
+            <p className="muted" style={{ fontSize: 16.5 }}>Evidence to support your own security questionnaires and audits: inventory with fingerprints, rotation history and policy adherence, caps, incidents and time to resolve. Never a key value. Not an audit opinion.</p>
             {data && data.events.length > 0 && <div className="list" style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "0 14px", maxHeight: 300, overflow: "auto" }}>{data.events.map((e) => (
-              <div key={e.id} className="item two"><div><b style={{ fontSize: 15 }}>{e.kind.replace(/_/g, " ")}</b> <span className="muted" style={{ fontSize: 15 }}>{String(e.subject.label ?? e.subject.source ?? "")}</span><div className="imeta"><span>{new Date(e.at).toLocaleString()}</span>{e.actor && <span>{e.actor}</span>}</div></div><span className="mono muted" style={{ fontSize: 15 }}>{e.hash}</span></div>
+              <div key={e.id} className="item two"><div><b style={{ fontSize: 16.5 }}>{e.kind.replace(/_/g, " ")}</b> <span className="muted" style={{ fontSize: 16.5 }}>{String(e.subject.label ?? e.subject.source ?? "")}</span><div className="imeta"><span>{new Date(e.at).toLocaleString()}</span>{e.actor && <span>{e.actor}</span>}</div></div><span className="mono muted" style={{ fontSize: 16.5 }}>{e.hash}</span></div>
             ))}</div>}
           </>
         )}

@@ -3,7 +3,7 @@
 /** Horizontal bars, longest first. */
 export function HBars({ rows, empty = "Nothing to show yet." }: { rows: { label: string; value: number; note?: string }[]; empty?: string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
-  if (!rows.length) return <p className="muted" style={{ fontSize: 14 }}>{empty}</p>;
+  if (!rows.length) return <p className="muted" style={{ fontSize: 15.5 }}>{empty}</p>;
   return (
     <div className="hbars">
       {rows.map((r) => (

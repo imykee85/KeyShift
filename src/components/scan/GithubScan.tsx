@@ -60,7 +60,7 @@ export default function GithubScan() {
               <div key={f.locations[0]?.source + f.last4} className="row">
                 <div style={{ minWidth: 0 }}>
                   <b>{f.providerName}</b> <span className="mono">…{f.last4}</span> {f.public && <span>· shipped to browser</span>} {f.hardcoded && <span>· hardcoded</span>}
-                  {f.locations.map((l, i) => (<div key={i} className="muted mono" style={{ fontSize: 15 }}>{l.source}:{l.line}{l.variable ? ` (${l.variable})` : ""}</div>))}
+                  {f.locations.map((l, i) => (<div key={i} className="muted mono" style={{ fontSize: 16.5 }}>{l.source}:{l.line}{l.variable ? ` (${l.variable})` : ""}</div>))}
                 </div>
               </div>
             ))}

@@ -19,7 +19,7 @@ export default function Admin() {
     <>
       <div className="head"><div><h1>Traction</h1><p>Counted from the database as of {new Date(data.asOf).toLocaleString()}. Use these, never estimates, in the pitch.</p></div></div>
       <section className="panel tbl"><table><tbody>{rows.map(([a, b, c]) => <tr key={a}><td><b>{a}</b></td><td className="num" style={{ fontSize: 18 }}>{b}</td><td className="muted">{c}</td></tr>)}</tbody></table></section>
-      <p className="muted" style={{ fontSize: 13 }}>Visitors and referrers: Vercel project → Observability (aggregated request logs; the scanner page has no analytics by design). Sign-ups: the Clerk dashboard.</p>
+      <p className="muted" style={{ fontSize: 14.5 }}>Visitors and referrers: Vercel project → Observability (aggregated request logs; the scanner page has no analytics by design). Sign-ups: the Clerk dashboard.</p>
     </>
   );
 }

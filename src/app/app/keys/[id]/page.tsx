@@ -82,10 +82,10 @@ export default function KeyPage({ params }: { params: Promise<{ id: string }> })
             </div>
             <div className="pad" style={{ display: "grid", gap: 10, borderTop: "1px solid var(--line)" }}>
               <label className="field"><span>New key (optional, hashed in your browser, never sent)</span><input type="password" autoComplete="off" value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="Paste the new key to track its fingerprint" /></label>
-              <div className="row-btns"><button className="primary" onClick={rotated}>Mark rotated today</button>{PROVIDER_TIPS[k.provider] && <span className="muted" style={{ fontSize: 15 }}>Tip: {PROVIDER_TIPS[k.provider]}</span>}</div>
+              <div className="row-btns"><button className="primary" onClick={rotated}>Mark rotated today</button>{PROVIDER_TIPS[k.provider] && <span className="muted" style={{ fontSize: 16.5 }}>Tip: {PROVIDER_TIPS[k.provider]}</span>}</div>
             </div>
           </section>
-          {k.isAI && <section className="panel"><div className="panel-h"><h2>Spend</h2><span className="label">30 days {fmtUsd(k.spend30)}{k.spendAsOf ? ` · data as of ${k.spendAsOf}` : ""}</span></div><div className="pad"><SpendChart series={k.series} /><p className="muted" style={{ fontSize: 15, marginTop: 8 }}>Add daily amounts on <Link href={`/app/spend?key=${k.id}`}>Spend</Link> or with the runner.</p></div></section>}
+          {k.isAI && <section className="panel"><div className="panel-h"><h2>Spend</h2><span className="label">30 days {fmtUsd(k.spend30)}{k.spendAsOf ? ` · data as of ${k.spendAsOf}` : ""}</span></div><div className="pad"><SpendChart series={k.series} /><p className="muted" style={{ fontSize: 16.5, marginTop: 8 }}>Add daily amounts on <Link href={`/app/spend?key=${k.id}`}>Spend</Link> or with the runner.</p></div></section>}
         </div>
         <div>
           <section className="panel">

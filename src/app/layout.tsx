@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 // Every device gets the desktop layout, phones included (owner 2026-12-23). Pinch zoom stays available.
-export const viewport: Viewport = { width: 1024, initialScale: undefined, viewportFit: "cover" };
+export const viewport: Viewport = { width: 920, initialScale: undefined, viewportFit: "cover" };
 
 // Applies the saved light/dark choice before the first paint, so the page never flashes the wrong theme.
 const THEME = `try{var t=localStorage.getItem("ks-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;

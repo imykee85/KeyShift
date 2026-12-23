@@ -44,7 +44,7 @@ export function RiskPill({ level, score }: { level: string; score?: number }) {
 }
 
 export function Sparkline({ series, spike, width = 96, height = 26 }: { series: { usd: number }[]; spike?: boolean; width?: number; height?: number }) {
-  if (series.length < 2) return <span className="muted" style={{ fontSize: 15 }}>no spend data</span>;
+  if (series.length < 2) return <span className="muted" style={{ fontSize: 16.5 }}>no spend data</span>;
   const pts = series.slice(-30).map((s) => s.usd);
   const max = Math.max(...pts, 1), step = width / (pts.length - 1);
   const xy = pts.map((v, i) => [i * step, height - 3 - (v / max) * (height - 6)] as const);
