@@ -14,7 +14,7 @@ Updated 2026-12-23. Remove an item the moment it is done.
 
 **C. Payments (Whop)**
 5. Create the Whop API key for the KeyShift business → `WHOP_API_KEY` (Secret).
-6. Register the webhook `https://usekeyshift.dev/api/webhooks/whop` (use the preview address until step 1 is done). Events: `payment.succeeded`, `membership.activated`, `membership.updated`. Copy its `ws_` secret → `WHOP_WEBHOOK_SECRET` (Secret).
+6. Register the webhook `https://www.usekeyshift.dev/api/webhooks/whop` (with www: the bare address redirects). Events: `payment.succeeded`, `membership.activated`, `membership.updated`, `refund.created`, `refund.updated`. Copy its `ws_` secret → `WHOP_WEBHOOK_SECRET` (Secret).
 7. Set `WHOP_PLAN_STARTUP` = `plan_NJ58K0OssXeKL` (Config), `WHOP_PLAN_GROWTH` = `plan_6Jl9qe6XLTmix` (Config), `WHOP_COMPANY_ID` = your `biz_...` id (Config). Confirm the plan prices in Whop are $19 and $49.
 8. Test: one real purchase on Startup with your own card, then a cancel. Check the plan turns on and off in the app.
 
@@ -27,6 +27,11 @@ Updated 2026-12-23. Remove an item the moment it is done.
 - Vercel: add `GITHUB_WEBHOOK_SECRET` (Secret), any 30 or more random letters and numbers; keep a copy.
 - GitHub → Settings → Developer settings → GitHub Apps → KeyShift: Webhook Active, URL `https://www.usekeyshift.dev/api/webhooks/github`, the same secret, event **Push**. Until then repos are checked once a day.
 - Same page: the callback URL list must include `https://usekeyshift.dev/api/github/callback` (needed when someone connects GitHub).
+
+**E2. Safety before launch (checked 2026-12-23)**
+- Support mail: nothing receives mail for hello@ or privacy@usekeyshift.dev (no MX record), and the site shows both addresses.
+- Database backups: Neon keeps 6 hours of history and there is no daily snapshot.
+- Spam and flood protection: no Vercel Firewall rate limit yet.
 
 **E1. Vercel connection** (Vercel → team → Integrations → Integrations Console → Create)
 - Redirect URL `https://usekeyshift.dev/api/vercel/callback`; API scopes: Projects **Read**, Global Project Environment Variables **Read**, everything else None.

@@ -3,6 +3,7 @@ import { session } from "@/lib/session";
 import { json, body, handle } from "@/lib/http";
 import { PROVIDERS } from "@/lib/core/detect";
 import { assertRepo, scanAndTrack } from "@/lib/repo-watch";
+import { limit } from "@/lib/limit";
 import { runOrg } from "@/lib/alerts";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export const POST = handle(async (req: Request) => {
   const b = await body<{ installationId?: unknown; fullName?: unknown }>(req);
   const installationId = String(b.installationId ?? ""), fullName = String(b.fullName ?? "");
   await assertRepo(s.orgId, installationId, fullName);
+  await limit(`scan:${s.orgId}`, 10, 600);
   const r = await scanAndTrack(s.orgId, installationId, fullName, s.name || s.userId);
   after(() => runOrg(s.orgId, new Date(), { digest: false }).catch(() => {}));
   const ids = new Map(r.keys.map((k) => [k.fingerprint, k.id]));

@@ -190,7 +190,7 @@ input[type=email]{font:16px var(--f-body);padding:13px 14px;border:1px solid var
 <li><b>Slack:</b> the incoming webhook address you paste is encrypted at rest and used only to send your alerts.</li>
 <li><b>Payments:</b> handled by Whop. We never see card numbers; we keep only the plan and membership reference.</li>
 <li><b>Email alerts:</b> sent through Resend to the address you set.</li>
-<li><b>Deleting:</b> removing a key deletes its record, locations, spend and log. To delete your workspace and account, email us.</li></ul>
+<li><b>Deleting:</b> removing a key deletes its record, locations, spend and log. To delete everything, use Settings, Delete workspace: it removes the workspace, its keys, connections and log at once, and your sign-in too if it is a personal workspace. We keep only the payment references our records need.</li></ul>
 <h2>GitHub repo scan</h2>
 <ul><li><b>Read-only.</b> You install the KeyShift GitHub App and choose which repositories it may read. It asks GitHub only for read access to repository contents. It cannot write, merge or change anything.</li>
 <li><b>What is read:</b> the files of the repository you pick and the lines added in its recent commits, skipping dependency folders, lock files and images. We check it again when you push and once a day, until you press Stop or remove the connection.</li>

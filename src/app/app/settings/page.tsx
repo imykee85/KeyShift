@@ -5,6 +5,7 @@ import { OrganizationProfile, useOrganization } from "@clerk/nextjs";
 import { api, ApiError, copyText, ErrorNote, useApi, useToast } from "@/components/ui";
 import { ROTATION_CHOICES } from "@/lib/core/playbook";
 import LiveCheckToggle from "@/components/LiveCheckToggle";
+import DeletePanel from "@/components/DeletePanel";
 import AgentsPanel from "@/components/AgentsPanel";
 import AuditPanel from "@/components/AuditPanel";
 
@@ -131,6 +132,7 @@ jobs:
 
       <AuditPanel plan={data.plan} />
       {clerk && <section className="panel" id="team"><div className="panel-h"><h2>Team</h2></div><div className="pad"><Members /></div></section>}
+      {admin && <DeletePanel />}
     </>
   );
 }

@@ -7,6 +7,7 @@ const common = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" }, // pages below replace this with a stricter one
 ];
 
 // Preview deployments without sign-in keys show the app on built-in sample data. Never on Production.

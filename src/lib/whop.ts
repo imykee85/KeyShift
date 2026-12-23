@@ -22,6 +22,7 @@ export async function createCheckout(orgId: string, returnUrl: string, planId: "
   const plan = whopPlan(planId);
   if (!process.env.WHOP_API_KEY || !plan) throw new HttpError(503, "Payments are not set up yet.");
   const res = await fetch(`${API()}/checkout_configurations`, {
+    signal: AbortSignal.timeout(15_000),
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.WHOP_API_KEY}` },
     body: JSON.stringify({ plan_id: plan, ...(process.env.WHOP_COMPANY_ID ? { account_id: process.env.WHOP_COMPANY_ID } : {}), redirect_url: returnUrl, metadata: { orgId, planId } }),
@@ -34,6 +35,7 @@ export async function createCheckout(orgId: string, returnUrl: string, planId: "
 
 export async function cancelAtPeriodEnd(membershipId: string) {
   const res = await fetch(`${API()}/memberships/${encodeURIComponent(membershipId)}/cancel`, {
+    signal: AbortSignal.timeout(15_000),
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.WHOP_API_KEY}` }, body: JSON.stringify({ cancel_at_period_end: true }),
   });
   if (!res.ok) throw new HttpError(502, "The plan could not be cancelled right now. Try again, or cancel from your Whop account.");
@@ -50,8 +52,9 @@ export async function handleWebhook(raw: string, headers: Headers): Promise<{ st
   if (await db.paymentEvent.findUnique({ where: { id: deliveryId } })) return { status: 200, outcome: "duplicate" };
   const d = ev.data ?? {};
   const meta = (d.metadata && typeof d.metadata === "object" ? d.metadata : {}) as Record<string, unknown>;
-  const membershipId = ev.type?.startsWith("membership.") ? idOf(d.id) : idOf(d.membership) ?? text(d.membership_id);
-  let orgId = text(meta.orgId);
+  const paid = (d.payment && typeof d.payment === "object" ? d.payment : {}) as Record<string, unknown>; // a refund carries its payment
+  const membershipId = ev.type?.startsWith("membership.") ? idOf(d.id) : idOf(d.membership) ?? text(d.membership_id) ?? idOf(paid.membership) ?? text(paid.membership_id);
+  let orgId = text(meta.orgId) ?? text((paid.metadata as Record<string, unknown> | undefined)?.orgId);
   if (!orgId && membershipId) orgId = (await db.org.findFirst({ where: { whopMembershipId: membershipId }, select: { id: true } }))?.id;
   let outcome = "ignored";
 
@@ -64,6 +67,13 @@ export async function handleWebhook(raw: string, headers: Headers): Promise<{ st
       await db.org.upsert({ where: { id: orgId }, update: { plan, planUntil: new Date(Date.now() + PERIOD_MS), ...(membershipId ? { whopMembershipId: membershipId } : {}) }, create: { id: orgId, plan, planUntil: new Date(Date.now() + PERIOD_MS), whopMembershipId: membershipId } });
       outcome = "plan active";
     }
+  } else if (ev.type === "refund.created" || ev.type === "refund.updated") {
+    // A full refund ends the plan now. A part refund is a goodwill gesture: the plan stays.
+    const back = Number(d.amount), total = Number(paid.total ?? paid.final_amount ?? paid.amount);
+    if (text(d.status) !== "succeeded") outcome = "refund pending";
+    else if (!orgId) return { status: 422, outcome: "unmatched refund" };
+    else if (back > 0 && total > 0 && back < total) outcome = "part refund";
+    else { await db.org.updateMany({ where: { id: orgId }, data: { plan: "free", planUntil: new Date() } }); outcome = "refunded, plan ended"; }
   } else if (ev.type === "membership.updated" || ev.type === "membership.activated") {
     const status = ev.type === "membership.activated" ? text(d.status) ?? "active" : text(d.status);
     if (orgId && status && ENDED.has(status)) { await db.org.update({ where: { id: orgId }, data: { plan: "free", planUntil: new Date() } }); outcome = "plan ended"; }

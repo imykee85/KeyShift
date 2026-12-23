@@ -266,6 +266,14 @@ model AgentToken {
   @@map("agent_tokens")
 }
 
+// Limits on heavy or costly actions, per workspace.
+model RateLimit {
+  key     String   @id
+  startAt DateTime @map("start_at")
+  n       Int      @default(1)
+  @@map("rate_limits")
+}
+
 model VercelInstall {
   id             String    @id @default(cuid())
   orgId          String    @map("org_id")
