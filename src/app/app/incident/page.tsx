@@ -47,9 +47,9 @@ function Declare() {
       {data.incidents.length > 0 && (
         <section className="panel"><div className="panel-h"><h2>Your incidents</h2></div><div className="list">
           {data.incidents.map((i) => (
-            <Link key={i.id} href={`/app/incident/${i.id}`} className="item" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
+            <Link key={i.id} href={`/app/incident/${i.id}`} className="item two">
               <div><b>{i.sourceName}</b><div className="imeta"><span>{SOURCE_KINDS.find((k) => k.id === i.sourceKind)?.label}</span><span>{new Date(i.createdAt).toLocaleDateString()}</span><span>{i.verification === "vendor_confirmed" ? "vendor-confirmed" : "unverified report"}</span></div></div>
-              <div className="row-btns"><span className="muted num" style={{ fontSize: 13 }}>{i.done}/{i.total} rotated</span><span className={`pill ${i.status === "open" ? "crit" : "ok"}`}>{i.status}</span></div>
+              <div className="row-btns"><span className="muted num" style={{ fontSize: 15 }}>{i.done}/{i.total} rotated</span><span className={`pill ${i.status === "open" ? "crit" : "ok"}`}>{i.status}</span></div>
             </Link>
           ))}
         </div></section>
@@ -65,7 +65,7 @@ function Declare() {
           </div>
           <label className="field"><span>Link to the vendor's statement (optional)</span><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></label>
           {url && <label className="check"><input type="checkbox" checked={vendor} onChange={(e) => setVendor(e.target.checked)} />This is the vendor's own statement (otherwise it's marked as an unverified report)</label>}
-          {kind === "vendor" && <div className="field"><span>Which of your keys did you give {name || "them"}? (none ticked: every key of a matching provider)</span><div className="list" style={{ border: "1px solid var(--line)", borderRadius: 10, maxHeight: 220, overflow: "auto" }}>{keys.map((k) => <label key={k.id} className="check" style={{ padding: "8px 12px" }}><input type="checkbox" checked={keyIds.includes(k.id)} onChange={(e) => setKeyIds(e.target.checked ? [...keyIds, k.id] : keyIds.filter((x) => x !== k.id))} />{k.label} <span className="muted">{k.providerName}</span></label>)}</div></div>}
+          {kind === "vendor" && <div className="field"><span>Which of your keys did you give {name || "them"}? (none ticked: every key of a matching provider)</span><div className="list" style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "0 14px", maxHeight: 220, overflow: "auto" }}>{keys.map((k) => <label key={k.id} className="check" style={{ padding: "8px 12px" }}><input type="checkbox" checked={keyIds.includes(k.id)} onChange={(e) => setKeyIds(e.target.checked ? [...keyIds, k.id] : keyIds.filter((x) => x !== k.id))} />{k.label} <span className="muted">{k.providerName}</span></label>)}</div></div>}
           {ask === "runtimes" && (
             <div className="notice info" style={{ display: "grid", gap: 10 }}>
               <b>Where does {name} run?</b>
@@ -74,7 +74,7 @@ function Declare() {
             </div>
           )}
           <div><button className="primary" disabled={!name.trim() || busy || me?.plan === "free"} onClick={() => declare()}>Declare and show what to rotate</button></div>
-          <p className="muted" style={{ fontSize: 13 }}>KeyShift shows what was <b>exposed</b>, not what was stolen. Facts about the incident come only from what you type and the vendor's statement.</p>
+          <p className="muted" style={{ fontSize: 15 }}>KeyShift shows what was <b>exposed</b>, not what was stolen. Facts about the incident come only from what you type and the vendor's statement.</p>
         </div>
       </section>
     </>

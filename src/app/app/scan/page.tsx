@@ -4,6 +4,7 @@ import Link from "next/link";
 import { scanText, overallScore, levelOf, PROVIDERS, type Finding } from "@/lib/core/detect";
 import { HOSTS } from "@/lib/core/playbook";
 import { api, ApiError, ErrorNote, RiskPill, sha256Hex, useToast } from "@/components/ui";
+import { KeyGlyph } from "@/components/KeyArt";
 import GithubScan from "@/components/scan/GithubScan";
 
 const MAX = 2 * 1024 * 1024;
@@ -55,7 +56,6 @@ export default function Scan() {
   return (
     <>
       <div className="head"><div><h1>Scan</h1><p>Runs entirely in this tab. The raw values never leave it; only fingerprints are added to your inventory.</p></div></div>
-      <GithubScan />
       <section className="panel" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); files(e.dataTransfer.files); }}>
         <div className="panel-h">
           <span className="label">Paste or drop files (2 MB each)</span>
@@ -63,7 +63,7 @@ export default function Scan() {
         </div>
         <label htmlFor="scan-src" className="label" style={{ position: "absolute", left: -9999 }}>Text to scan</label>
         <textarea id="scan-src" className="code" spellCheck={false} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} placeholder="OPENAI_API_KEY=sk-proj-…" />
-        <div className="pad" style={{ display: "grid", gap: 12, borderTop: "1px solid var(--line)" }}>
+        <div className="pad" style={{ display: "grid", gap: 18, paddingTop: 20 }}>
           <div className="fields">
             <label className="field"><span>Where these live</span><select value={host} onChange={(e) => setHost(e.target.value)}>{Object.entries(HOSTS).map(([id, h]) => <option key={id} value={id}>{h.label}</option>)}</select></label>
             <label className="field"><span>Runtime: project and environment (the process that reads these)</span><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="eclipse-web · production" maxLength={200} /></label>
@@ -81,21 +81,23 @@ export default function Scan() {
             <div className="row-btns"><h2>{found.length} found</h2><RiskPill level={levelOf(score)} score={score} /><span className="label">baseline</span></div>
             <div className="row-btns"><Link className="btn small" href="/app/keys">View inventory</Link><button className="primary small" disabled={!pick.size || busy} onClick={add}>{busy ? "Adding…" : `Add ${pick.size} to inventory`}</button></div>
           </div>
-          {found.length > 0 && <div className="notice info" style={{ margin: 16 }}><span>Everything here is readable by any code that runs in this service: <b>{found.filter((f) => f.isAI).length} AI key{found.filter((f) => f.isAI).length === 1 ? "" : "s"}, {found.filter((f) => !f.isAI).length} other secret{found.filter((f) => !f.isAI).length === 1 ? "" : "s"}</b>.</span></div>}
+          {found.length > 0 && <div className="notice info" style={{ margin: "0 0 12px" }}><span>Everything here is readable by any code that runs in this service: <b>{found.filter((f) => f.isAI).length} AI key{found.filter((f) => f.isAI).length === 1 ? "" : "s"}, {found.filter((f) => !f.isAI).length} other secret{found.filter((f) => !f.isAI).length === 1 ? "" : "s"}</b>.</span></div>}
           <div className="list">
             {found.length ? found.map((f) => (
-              <label key={f.fingerprint} className="item" style={{ gridTemplateColumns: "22px minmax(0,1fr) auto", cursor: "pointer" }}>
-                <input type="checkbox" style={{ width: 18, height: 18 }} checked={pick.has(f.fingerprint)} onChange={(e) => { const p = new Set(pick); if (e.target.checked) p.add(f.fingerprint); else p.delete(f.fingerprint); setPick(p); }} />
+              <label key={f.fingerprint} className={`item check3 ${f.public ? "is-hot" : ""}`}>
+                <input type="checkbox" checked={pick.has(f.fingerprint)} onChange={(e) => { const p = new Set(pick); if (e.target.checked) p.add(f.fingerprint); else p.delete(f.fingerprint); setPick(p); }} />
+                <KeyGlyph seed={f.fingerprint} />
                 <div style={{ minWidth: 0 }}>
                   <div className="iname">{f.locations[0]?.variable ?? PROVIDERS[f.provider]}</div>
                   <div className="imeta"><span>{PROVIDERS[f.provider]}{f.isAI ? "" : " · other secret"}</span><span className="mono">{(f.prefix ?? "") + "…" + f.last4}</span><span>{f.locations.map((l) => `${l.source}:${l.line}`).join(", ")}</span></div>
                 </div>
-                <div className="row-btns">{f.public && <span className="pill crit">in browser</span>}{f.hardcoded && <span className="pill warn">hardcoded</span>}{!f.public && !f.hardcoded && <span className="pill ok">server-side</span>}</div>
+                <div className="row-btns">{f.public && <span className="pill crit">In the browser</span>}{f.hardcoded && <span className="pill warn">In code</span>}{!f.public && !f.hardcoded && <span className="pill">Server-side</span>}</div>
               </label>
             )) : <div className="empty">No keys found. Placeholders like your_api_key are ignored.</div>}
           </div>
         </section>
       )}
+      <GithubScan />
     </>
   );
 }

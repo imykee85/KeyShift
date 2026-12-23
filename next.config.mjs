@@ -9,7 +9,11 @@ const common = [
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
+// Preview deployments without sign-in keys show the app on built-in sample data. Never on Production.
+const demo = process.env.KS_DEMO === "1" || (process.env.VERCEL_ENV === "preview" && !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
 export default {
+  env: { NEXT_PUBLIC_DEMO: demo ? "1" : "" },
   poweredByHeader: false,
   images: { unoptimized: true },
   async rewrites() {

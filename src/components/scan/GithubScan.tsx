@@ -32,9 +32,9 @@ export default function GithubScan() {
   }
 
   return (
-    <section className="panel" style={{ marginBottom: 16 }}>
+    <section className="panel" >
       <div className="panel-h"><div><h2>Scan a GitHub repo</h2><p className="muted">Read-only access to the repos you choose. Source is read and dropped; only fingerprints are kept.</p></div></div>
-      <div style={{ padding: 16, display: "grid", gap: 12 }}>
+      <div style={{ padding: "4px 0 8px", display: "grid", gap: 14, justifyItems: "start" }}>
         {accounts === null && <p className="muted">Loading…</p>}
         {accounts && accounts.length === 0 && (
           <a className="btn primary" href="/api/github/install">Connect GitHub</a>
@@ -60,7 +60,7 @@ export default function GithubScan() {
               <div key={f.locations[0]?.source + f.last4} className="row">
                 <div style={{ minWidth: 0 }}>
                   <b>{f.providerName}</b> <span className="mono">…{f.last4}</span> {f.public && <span>· shipped to browser</span>} {f.hardcoded && <span>· hardcoded</span>}
-                  {f.locations.map((l, i) => (<div key={i} className="muted mono" style={{ fontSize: 12 }}>{l.source}:{l.line}{l.variable ? ` (${l.variable})` : ""}</div>))}
+                  {f.locations.map((l, i) => (<div key={i} className="muted mono" style={{ fontSize: 15 }}>{l.source}:{l.line}{l.variable ? ` (${l.variable})` : ""}</div>))}
                 </div>
               </div>
             ))}

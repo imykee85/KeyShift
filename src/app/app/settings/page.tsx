@@ -57,7 +57,7 @@ function SettingsInner() {
             <label className="field"><span>Default policy, other secrets</span><select value={form.otherRotationDays} disabled={!admin} onChange={(e) => set("otherRotationDays", Number(e.target.value))}>{ROTATION_CHOICES.map((d) => <option key={d} value={d}>Every {d} day{d === 1 ? "" : "s"}</option>)}</select></label>
           </div>
           <div><button className="primary" disabled={!admin} onClick={() => save({ name: form.name, timezone: form.timezone, aiRotationDays: form.aiRotationDays, otherRotationDays: form.otherRotationDays })}>Save workspace</button></div>
-          <p className="muted" style={{ fontSize: 13 }}>New keys get these policies. Existing keys keep theirs.</p>
+          <p className="muted" style={{ fontSize: 15 }}>New keys get these policies. Existing keys keep theirs.</p>
         </div>
       </section>
 
@@ -69,7 +69,7 @@ function SettingsInner() {
             <div className="row-btns" style={{ flexWrap: "nowrap" }}><input type="password" autoComplete="off" value={form.slackWebhook ?? ""} disabled={!admin} onChange={(e) => set("slackWebhook", e.target.value)} placeholder="https://hooks.slack.com/services/…" /><button disabled={!admin || !form.slackWebhook} onClick={async () => { await save({ slackWebhook: form.slackWebhook }, "Slack connected."); set("slackWebhook", ""); }}>Save</button></div></label>
           {data.slackSet && <div className="row-btns"><button className="small" onClick={() => run("/api/settings/slack-test", "Test message sent.")}>Send a test message</button>{admin && <button className="small danger" onClick={() => save({ slackWebhook: "" }, "Slack disconnected.")}>Disconnect Slack</button>}</div>}
           <label className="check"><input type="checkbox" checked={data.leakCheck} disabled={!admin} onChange={(e) => save({ leakCheck: e.target.checked }, e.target.checked ? "Known-leak check on." : "Known-leak check off.")} /><span><b>Check new keys against the known-leak list.</b> <span className="muted">Uses only a one-way hash of each key. A match opens an incident. "Not found" never means a key is safe; the list only covers exposures we know about.</span></span></label>
-          <p className="muted" style={{ fontSize: 13 }}>Instant alerts for new spend spikes and exposures, rotation reminders when a key is due, and a digest every Monday. Slack first; email if Slack isn't set.</p>
+          <p className="muted" style={{ fontSize: 15 }}>Instant alerts for new spend spikes and exposures, rotation reminders when a key is due, and a digest every Monday. Slack first; email if Slack isn't set.</p>
         </div>
       </section>
 
@@ -80,7 +80,7 @@ function SettingsInner() {
           {token ? (
             <><div className="notice info"><span>Copy this ingest token now. It won't be shown again.</span><button className="small" onClick={async () => toast((await copyText(token)) ? "Copied." : "Select and copy it.")}>Copy</button></div><div className="code-block">{token}</div></>
           ) : <div><button disabled={!admin} onClick={() => run("/api/settings/token")}>{data.ingestTokenSet ? "Make a new token (the old one stops working)" : "Make an ingest token"}</button></div>}
-          <ol className="muted" style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6, fontSize: 14 }}>
+          <ol className="muted" style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6, fontSize: 16 }}>
             <li>In your repo: Settings → Secrets and variables → Actions. Add <span className="mono">KEYSHIFT_TOKEN</span> (the token above) and <span className="mono">OPENAI_ADMIN_KEY</span> and/or <span className="mono">ANTHROPIC_ADMIN_KEY</span>.</li>
             <li>Add the file <span className="mono">.github/workflows/keyshift-spend.yml</span> below.</li>
             <li>Each AI key's daily cost is matched by the label you gave it in KeyShift (set <span className="mono">KEYSHIFT_KEY_OPENAI</span> / <span className="mono">KEYSHIFT_KEY_ANTHROPIC</span> to that label).</li>

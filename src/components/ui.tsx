@@ -1,9 +1,11 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { DEMO } from "@/lib/demo";
 
 export class ApiError extends Error { constructor(public status: number, message: string, public code?: string) { super(message); } }
 
 export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  if (DEMO) return (await import("@/lib/demo-data")).demoApi<T>(path, init?.body as Record<string, unknown> | undefined, (m) => new ApiError(400, m));
   const r = await fetch(path, { method: init?.method ?? (init?.body ? "POST" : "GET"), headers: init?.body ? { "Content-Type": "application/json" } : undefined, body: init?.body ? JSON.stringify(init.body) : undefined, cache: "no-store" });
   const j = (await r.json().catch(() => ({}))) as { error?: string; code?: string };
   if (!r.ok) throw new ApiError(r.status, j.error ?? "Something went wrong.", j.code);
@@ -42,7 +44,7 @@ export function RiskPill({ level, score }: { level: string; score?: number }) {
 }
 
 export function Sparkline({ series, spike, width = 96, height = 26 }: { series: { usd: number }[]; spike?: boolean; width?: number; height?: number }) {
-  if (series.length < 2) return <span className="muted" style={{ fontSize: 12 }}>no spend data</span>;
+  if (series.length < 2) return <span className="muted" style={{ fontSize: 15 }}>no spend data</span>;
   const pts = series.slice(-30).map((s) => s.usd);
   const max = Math.max(...pts, 1), step = width / (pts.length - 1);
   const xy = pts.map((v, i) => [i * step, height - 3 - (v / max) * (height - 6)] as const);
@@ -50,9 +52,9 @@ export function Sparkline({ series, spike, width = 96, height = 26 }: { series: 
   const [lx, ly] = xy[xy.length - 1];
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={spike ? "Spend with a spike" : "Spend trend"}>
-      <polygon points={`0,${height} ${line} ${width},${height}`} fill={spike ? "var(--crit-soft)" : "var(--sunk)"} />
-      <polyline points={line} fill="none" stroke={spike ? "var(--crit)" : "var(--muted)"} strokeWidth="1.5" />
-      <circle cx={lx} cy={ly} r="2.5" fill={spike ? "var(--crit)" : "var(--ink)"} />
+      <polygon points={`0,${height} ${line} ${width},${height}`} fill={spike ? "var(--hot-soft)" : "var(--sunk)"} />
+      <polyline points={line} fill="none" stroke={spike ? "var(--hot)" : "var(--ink)"} strokeWidth="1.5" />
+      <circle cx={lx} cy={ly} r="2.5" fill={spike ? "var(--hot)" : "var(--ink)"} />
     </svg>
   );
 }
