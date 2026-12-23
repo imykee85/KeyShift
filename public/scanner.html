@@ -443,12 +443,23 @@ function chart(){const cap=+$('capR').value,s=$('chart'),W=s.clientWidth,H=s.cli
 if(!calm){const rail=$('rail'),R=$('capR'),lo=+R.min,mid=(lo+ +R.max)/2;let held=false;
  const once=(el,fn)=>{const o=new IntersectionObserver(e=>{if(e[0].isIntersecting){o.disconnect();fn()}},{threshold:.5});o.observe(el)};
  /* The keys ride in from the right as the rack scrolls up the screen, and back out on the way up. */
- const keys=[...rail.children],ride=()=>{const p=(innerHeight-rail.getBoundingClientRect().top)/(innerHeight*.65);keys.forEach((e,i)=>{const q=Math.max(0,Math.min(1,p*1.6-Math.min(i,7)*.085)),x=(1-q)**2*innerWidth;e.style.transform=x?`translateX(${x}px)`:''});rail.style.overflowX=p<1?'hidden':''};
- addEventListener('scroll',ride,{passive:true});addEventListener('resize',ride);ride();
+ /* The position follows the scroll but glides after it, so even a fast flick eases in. */
+ const keys=[...rail.children];let at=0,raf=0,then=0;
+ const goal=()=>Math.max(0,Math.min(1,(innerHeight-rail.getBoundingClientRect().top)/(innerHeight*.8)));
+ const ride=t=>{const g=goal(),dt=then?Math.min(64,t-then):16;at+=(g-at)*(1-Math.exp(-dt/550));if(Math.abs(g-at)<.001)at=g;
+  keys.forEach((e,i)=>{const q=Math.max(0,Math.min(1,at*1.6-Math.min(i,7)*.085)),x=(1-q)**3*innerWidth;e.style.transform=x>.5?`translateX(${x}px)`:''});rail.style.overflowX=at<.99?'hidden':'';
+  then=t;raf=at===g?(then=0):requestAnimationFrame(ride)};
+ const move=()=>{raf||(raf=requestAnimationFrame(ride))};
+ addEventListener('scroll',move,{passive:true});addEventListener('resize',move);ride(0);
  R.value=lo;for(const e of['pointerdown','keydown'])R.addEventListener(e,()=>held=true);
  /* The cap, and the orange with it, follows the scroll up to halfway, until the visitor takes the slider. */
- const fill=()=>{if(held)return;const b=$('chart').getBoundingClientRect(),k=Math.max(0,Math.min(1,(innerHeight-b.top)/(b.height+innerHeight*.15))),v=String(Math.round((lo+(mid-lo)*k)/50)*50);if(R.value!==v){R.value=v;chart()}};
- addEventListener('scroll',fill,{passive:true});addEventListener('resize',fill);fill()}
+ let cur=0,fr=0,was=0;
+ const want=()=>{const b=$('chart').getBoundingClientRect();return Math.max(0,Math.min(1,(innerHeight-b.top)/(b.height+innerHeight*.3)))};
+ const fill=t=>{if(held){fr=0;return}const g=want(),dt=was?Math.min(64,t-was):16;cur+=(g-cur)*(1-Math.exp(-dt/550));if(Math.abs(g-cur)<.002)cur=g;
+  const v=String(Math.round((lo+(mid-lo)*cur)/50)*50);if(R.value!==v){R.value=v;chart()}
+  was=t;fr=cur===g?(was=0):requestAnimationFrame(fill)};
+ const nudge=()=>{fr||held||(fr=requestAnimationFrame(fill))};
+ addEventListener('scroll',nudge,{passive:true});addEventListener('resize',nudge);nudge()}
 $('capR').oninput=chart;const roC=new ResizeObserver(chart);roC.observe($('chart'));
 
 /* Closing edge: the same cuts, at the size of the page */
