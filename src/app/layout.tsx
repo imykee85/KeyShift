@@ -10,10 +10,10 @@ export const metadata: Metadata = {
   title: { default: "KeyShift", template: "%s · KeyShift" },
   description: "Every AI key you run, tracked by fingerprint, rotated on schedule, watched for spend spikes. KeyShift never stores a usable key.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.dev"),
-  icons: { icon: "/icon.png?v=2", apple: "/apple-touch-icon.png" },
+  icons: { icon: "/icon.png?v=3", apple: "/apple-touch-icon.png" },
   // Links to the app and sign-in preview with the same picture of the homepage hero (scripts/make-og.mjs).
-  openGraph: { title: "KeyShift", description: "Find every AI key. Fix the risky ones first.", siteName: "KeyShift", images: [{ url: "/og.png?v=2", width: 1200, height: 630 }] },
-  twitter: { card: "summary_large_image", images: ["/og.png?v=2"] },
+  openGraph: { title: "KeyShift", description: "Find every AI key. Fix the risky ones first. Zero custody.", siteName: "KeyShift", images: [{ url: "/og.png?v=3", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", images: ["/og.png?v=3"] },
 };
 
 // Every device gets the desktop layout, phones included (owner 2026-12-23). Pinch zoom stays available.
