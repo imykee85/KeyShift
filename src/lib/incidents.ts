@@ -87,7 +87,7 @@ export async function getIncident(orgId: string, id: string) {
   if (!i) throw new HttpError(404, "That incident isn't in this workspace.");
   const hostMatch = (h: string) => i.sourceKind === "host" && (h.toLowerCase() === i.sourceName.toLowerCase() || (HOST_LABELS[h] ?? "").toLowerCase() === i.sourceName.toLowerCase());
   const rows = i.keys.map((r) => ({
-    keyId: r.keyId, label: r.key.label, provider: PROVIDERS[r.key.provider] ?? r.key.provider, isAI: r.key.isAI, prefix: r.key.prefix, last4: r.key.last4,
+    keyId: r.keyId, fingerprint: r.key.fingerprint, label: r.key.label, provider: PROVIDERS[r.key.provider] ?? r.key.provider, isAI: r.key.isAI, prefix: r.key.prefix, last4: r.key.last4,
     evidence: r.evidence as Evidence, state: r.state, priority: r.priority, revokedConfirmed: r.revokedConfirmed, reason: r.reason, contributed: r.contributed, rotatedAt: r.rotatedAt,
     // Host incidents: the key's other hosts need updating before revoking. Other sources: list hosts only when the key lives on several.
     otherHosts: (() => { const hs = [...new Set(r.key.locations.map((l) => l.host))]; return (i.sourceKind === "host" ? hs.filter((h) => !hostMatch(h)) : hs.length > 1 ? hs : []).map((h) => HOST_LABELS[h] ?? h); })(),

@@ -17,13 +17,13 @@ export default function Radius() {
   async function add() { setErr(null); try { await api("/api/components", { body: form }); toast("Component saved."); setForm({ ...form, name: "", version: "", runtimes: [] }); reload(); } catch (e) { setErr(e as ApiError); } }
   return (
     <>
-      <div className="head"><div><Link href="/app/keys" className="muted" style={{ fontSize: 13 }}>← Keys</Link><h1 style={{ marginTop: 6 }}>Blast radius map</h1><p>Any code running in a runtime can read every key in it. Fewer keys per runtime means a smaller incident.</p></div></div>
+      <div className="head"><div><Link href="/app/keys" className="muted" style={{ fontSize: 15 }}>← Keys</Link><h1 style={{ marginTop: 6 }}>Blast radius map</h1><p>Any code running in a runtime can read every key in it. Fewer keys per runtime means a smaller incident.</p></div></div>
       <ErrorNote error={err} />
       <section className="panel tbl">
         {data.runtimes.length ? <table><thead><tr><th>Runtime</th><th>AI keys</th><th>Other secrets</th><th>Hosts</th><th>Known components</th></tr></thead><tbody>
           {data.runtimes.map((r) => {
             const hot = r.aiKeys.length >= 3 || r.components.some((c) => c.highConcentration);
-            return (<tr key={r.runtime} style={hot ? { background: "var(--crit-soft)" } : undefined}>
+            return (<tr key={r.runtime} >
               <td><b className="mono">{r.runtime}</b>{hot && <div><span className="pill crit">{r.aiKeys.length >= 3 ? `${r.aiKeys.length} AI keys in one place` : "high concentration"}</span></div>}</td>
               <td title={r.aiKeys.join("\n")} className="num">{r.aiKeys.length}</td><td title={r.otherKeys.join("\n")} className="num">{r.otherKeys.length}</td>
               <td>{r.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}</td>
@@ -39,12 +39,12 @@ export default function Radius() {
       <section className="panel">
         <div className="panel-h"><h2>Components</h2><span className="label">Packages, images, workflows and tools, and where they run</span></div>
         <div className="list">{data.components.filter((c) => c.kind !== "host" && c.kind !== "vendor").map((c) => (
-          <div key={c.id} className="item" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
+          <div key={c.id} className="item two">
             <div><b>{c.name}</b>{c.version && <span className="muted"> {c.version}</span>}<div className="imeta"><span>{c.kind}</span><span>{c.runtimes.join(", ") || "runtime not set"}</span></div></div>
-            <div className="row-btns"><label className="check" style={{ fontSize: 13 }}><input type="checkbox" checked={c.highConcentration} onChange={async (e) => { await api(`/api/components/${c.id}`, { method: "PATCH", body: { highConcentration: e.target.checked } }).catch((x) => setErr(x)); reload(); }} />Holds many keys (gateway)</label><Link className="btn small" href={`/app/incident?kind=${c.kind}&name=${encodeURIComponent(c.name)}`}>Declare incident</Link></div>
+            <div className="row-btns"><label className="check" style={{ fontSize: 15 }}><input type="checkbox" checked={c.highConcentration} onChange={async (e) => { await api(`/api/components/${c.id}`, { method: "PATCH", body: { highConcentration: e.target.checked } }).catch((x) => setErr(x)); reload(); }} />Holds many keys (gateway)</label><Link className="btn small" href={`/app/incident?kind=${c.kind}&name=${encodeURIComponent(c.name)}`}>Declare incident</Link></div>
           </div>
         ))}</div>
-        <div className="pad" style={{ display: "grid", gap: 10, borderTop: "1px solid var(--line)" }}>
+        <div className="pad" style={{ display: "grid", gap: 16, borderTop: "1px solid var(--line)", paddingTop: 20 }}>
           <div className="fields">
             <label className="field"><span>Kind</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="package">Package</option><option value="image">Container image</option><option value="workflow">CI workflow</option><option value="tool">Tool or binary</option></select></label>
             <label className="field"><span>Name</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="litellm" maxLength={120} /></label>

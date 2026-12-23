@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useApi, ErrorNote, RiskPill, Sparkline, fmtUsd, masked } from "@/components/ui";
 import type { KeyView } from "@/lib/types";
+import { KeyGlyph } from "@/components/KeyArt";
 import { HOSTS } from "@/lib/core/playbook";
 
 type Filter = "ai" | "attention" | "other" | "all";
@@ -33,18 +34,18 @@ export default function Keys() {
         </div>
         {filter !== "attention" && <label className="check"><input type="checkbox" checked={showHealthy} onChange={(e) => setShowHealthy(e.target.checked)} />Show healthy keys{!showHealthy && hidden ? ` (${hidden} hidden)` : ""}</label>}
       </div>
-      <section className="panel tbl">
+      <section className="tbl">
         {keys.length ? (
-          <table>
+          <table className="keys">
             <thead><tr><th>Key</th><th>Lives on</th><th>Rotation</th><th>30-day spend</th><th>Trend</th><th style={{ textAlign: "right" }}>Risk</th></tr></thead>
             <tbody>
               {keys.map((k) => (
-                <tr key={k.id} className="link" onClick={() => router.push(`/app/keys/${k.id}`)}>
-                  <td><Link href={`/app/keys/${k.id}`} className="iname" style={{ textDecoration: "none" }}>{k.label}</Link><div className="imeta"><span>{k.providerName}</span><span className="mono">{masked(k)}</span><span className="mono">{k.fingerprint.slice(0, 10)}</span></div></td>
+                <tr key={k.id} className={`link ${k.risk.level === "Critical" || k.public ? "is-hot" : ""}`} onClick={() => router.push(`/app/keys/${k.id}`)}>
+                  <td><KeyGlyph seed={k.fingerprint} /><div><Link href={`/app/keys/${k.id}`} className="iname" style={{ textDecoration: "none" }}>{k.label}</Link><div className="imeta"><span>{k.providerName}</span><span className="mono">{masked(k)}</span></div></div></td>
                   <td>{k.hosts.map((h) => HOSTS[h]?.label ?? h).join(", ")}{k.public && <> <span className="pill crit">browser</span></>}{k.openIncidents > 0 && <> <span className="pill crit">incident</span></>}{k.hardcoded && <> <span className="pill warn">code</span></>}</td>
                   <td>{rotation(k)}</td>
-                  <td className="num">{k.isAI ? fmtUsd(k.spend30) : "—"}</td>
-                  <td>{k.isAI ? <Sparkline series={k.series} spike={k.activeSpike} /> : null}</td>
+                  <td className="num">{k.isAI ? `${fmtUsd(k.spend30)}` : <span className="muted">not an AI key</span>}</td>
+                  <td className="trend">{k.isAI ? <Sparkline series={k.series} spike={k.activeSpike} /> : null}</td>
                   <td style={{ textAlign: "right" }}><RiskPill level={k.risk.level} score={k.risk.score} /></td>
                 </tr>
               ))}
