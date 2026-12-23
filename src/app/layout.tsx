@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://usekeyshift.dev"),
   icons: { icon: "/icon.png?v=3", apple: "/apple-touch-icon.png" },
   // Links to the app and sign-in preview with the same picture of the homepage hero (scripts/make-og.mjs).
-  openGraph: { title: "KeyShift", description: "Find every AI key. Fix the risky ones first. Zero custody.", siteName: "KeyShift", images: [{ url: "/og.png?v=3", width: 1200, height: 630 }] },
-  twitter: { card: "summary_large_image", images: ["/og.png?v=3"] },
+  openGraph: { title: "KeyShift", description: "Find every AI key. Fix the risky ones first. Zero custody.", siteName: "KeyShift", images: [{ url: "/og.png?v=4", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", images: ["/og.png?v=4"] },
 };
 
 // Every device gets the desktop layout, phones included (owner 2026-12-23). Pinch zoom stays available.
