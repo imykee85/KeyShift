@@ -5,7 +5,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['
 const p = await b.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce', colorScheme: 'light' });
 await p.addInitScript(() => addEventListener('DOMContentLoaded', () => {
   const s = document.createElement('style'); // the preview is small: no menu, and the hero exactly fills the picture
-  s.textContent = 'meta{} .hero{min-height:630px!important;height:630px} nav>:not(.brand){display:none!important} .foot .ctas{display:none} .foot{padding-bottom:30px} h1{font-size:84px!important;margin-top:6px!important} .foot .lead{font-size:22px;max-width:40em}';
+  s.textContent = '.mcpbar{display:none} .hero{min-height:630px!important;height:630px} nav>:not(.brand){display:none!important} .foot .ctas{display:none} .foot{padding-bottom:30px} h1{font-size:84px!important;margin-top:6px!important} .foot .lead{font-size:22px;max-width:40em}';
   document.head.appendChild(s);
 }));
 await p.goto('file://' + fileURLToPath(new URL('../public/scanner.html', import.meta.url)));
