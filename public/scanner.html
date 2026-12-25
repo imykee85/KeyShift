@@ -386,7 +386,7 @@ const lay=()=>{const b=cv.getBoundingClientRect(),h=b.height,a=b.width/h,t=docum
  S.scale=best.s;const cx=0;S.pos=[cx-(best.l+best.R)/2*best.s,(y0+y1)/2-(best.d+best.u)/2*best.s];S.base=[-.2,ry,best.r]};
 const paint=()=>{const f=S.field.map(Math.round),dk=f[0]*.3+f[1]*.59+f[2]*.11<90;hero.style.background=`rgb(${f})`;hero.style.setProperty('--fg',dk?'#f3f4f0':'#121311');hero.style.setProperty('--fgbg',dk?'#121311':mix>.5?'#fff':'#ff4b1f')};
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-let slow=0,last=0,spin=0,spinT=0;const TURN=6000; /* one full turn, in ms */
+let slow=0,last=0,spin=0,spinT=0;const TURN=6000; /* one sway there and back, in ms */
 const frame=t=>{raf=0;
  const goal=safe?1:0;let busy=false;
  if(start){const e=Math.min(1,(t-start)/1500);busy=e<1;const m=ease(Math.min(1,e*1.25));mix=from.m+(goal-from.m)*m;
@@ -395,14 +395,14 @@ const frame=t=>{raf=0;
  for(const i of[0,1])aim[i]+=(ptr[i]-aim[i])*.07;
  const sy=Math.min(1,scrollY/Math.max(1,hero.offsetHeight));
  if(!calm)spin=(spin+Math.min(100,spinT?t-spinT:0)/TURN*Math.PI*2)%(Math.PI*2);spinT=t;
- S.rot=[S.base[0]+aim[1]*.12+sy*1.5+spin,S.base[1]+aim[0]*.24,S.base[2]];S.shadow=.27+S.night*.24;
+ S.rot=[S.base[0]+aim[1]*.12+sy*1.5+Math.sin(spin)*.22,S.base[1]+aim[0]*.24,S.base[2]];S.shadow=.27+S.night*.24;
  if(scene)scene.draw(S);
  if(last&&(busy||!calm)){slow=t-last>42?slow+1:0;if(slow>5){scene&&scene.lower();slow=0}}last=t;
  if(!busy&&scene&&Math.abs(ptr[0]-aim[0])+Math.abs(ptr[1]-aim[1])<=.004){if(scene.full())scene.draw(S)}
  if(!calm||busy||Math.abs(ptr[0]-aim[0])+Math.abs(ptr[1]-aim[1])>.004)kick()};
 const kick=()=>{if(!raf&&seen)raf=requestAnimationFrame(frame)};
 const turn=()=>{from={m:mix,c:[...S.cuts]};safe=!safe;if(safe)n=(n+1)%K.length;setTimeout(()=>{scene&&scene.engrave(K[n].t);kick()},calm?0:560);if(calm){mix=safe?1:0;S.cuts=[...K[n].c]}else start=performance.now();kick()};
-/* The key rotates without stopping and changes state every few seconds. Still when off screen, in a hidden tab or with reduced motion. */
+/* The key sways slightly without stopping and changes state every few seconds. Still when off screen, in a hidden tab or with reduced motion. */
 if(!calm)setInterval(()=>{if(scene&&seen&&!document.hidden&&!start)turn()},4500);
 const boot=()=>{scene=KeyScene(cv);if(scene){scene.engrave(K[n].t);scene.size()}else{cv.remove();const d=document.createElement('div');d.className='still';d.innerHTML=glyph(K[0].c);hero.prepend(d)}lay();kick()};
 boot();if(document.fonts)document.fonts.load('600 60px "JetBrains Mono"').then(()=>document.fonts.ready).then(()=>{scene&&scene.engrave(K[n].t);kick()});
