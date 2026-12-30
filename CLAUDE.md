@@ -8,21 +8,22 @@ Read `docs/master-brief.md`, then `docs/addendum-a-incidents.md` (wins over the 
 - He works from the Claude app with no laptop: dashboard steps are explained click by click.
 - Domain: usekeyshift.dev (owned). Host: Vercel. Stack and settings: `docs/ops.md`.
 
+- **Never change how something behaves without being asked (2026-12-27):** he asked about a slight tilt and I also removed the key's full spin. If a request could be read two ways, or a fix would take something away, ask first.
 - **Commit author (owner 2026-12-04):** commits must be authored as the owner so they count on their GitHub profile: `git config user.name "imykee85"` and `git config user.email "93257550+imykee85@users.noreply.github.com"` (the account's own GitHub noreply address; set it in every fresh checkout before the first commit). Keep the Co-Authored-By trailer for Claude in the message.
 
 ## Checks before every push
-`npx tsc --noEmit`, `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres, `npx next build`, `CHROMIUM=... npm run test:e2e`. The scanner page (`public/scanner.html`, served at `/`) stays one file with zero outside resources; its rules are mirrored in `src/lib/core/detect.ts` and a test keeps them equal. The link preview (`public/og.png`) is a picture of the hero: run `npm run og` after changing the hero and bump `og.png?v=` in both places.
+`npx tsc --noEmit`, `npm test` with `TEST_DATABASE_URL` set to a throwaway Postgres, `npx next build`, `CHROMIUM=... npm run test:e2e`. The throwaway database needs `npx prisma db push --skip-generate` and `scripts/db-extra.sql` first; without the schema about half the tests fail, and without `TEST_DATABASE_URL` the database tests are skipped. The scanner page (`public/scanner.html`, served at `/`) stays one file with zero outside resources; its rules are mirrored in `src/lib/core/detect.ts` and a test keeps them equal. The link preview (`public/og.png`) is a picture of the hero: run `npm run og` after changing the hero and bump `og.png?v=` in both places.
 
 ## Architecture
 - `public/scanner.html`: the free public scanner (strict CSP header in `next.config.mjs`).
 - `src/lib/core/`: pure logic (detect, risk, spike, playbook, messages), used in the browser and on the server.
 - `src/lib/inventory.ts`: keys, locations, spend, rotations. Every browser field passes `cleanText`, which refuses anything that looks like a live secret.
 - Workspace = Clerk organization id or the user id (`src/lib/session.ts`). Admin = personal workspace or `org:admin`.
-- Plans: free (5 keys, email reminders) and startup ($29, Whop). `requirePaid` gates spend, Slack, incident rotations, the runner.
+- Plans: free (5 keys, email reminders) and startup ($19, Whop). `requirePaid` gates spend, Slack, incident rotations, the runner.
 - `src/lib/alerts.ts`: daily job, alerts deduplicated by a unique key, Monday digest (includes open incidents).
 - Addendum A: `src/lib/core/incident.ts` (blastRadius, evidenceFor, rank, status text), `src/lib/incidents.ts` (declare, checklist actions, close), screens `/app/incident`, `/app/incident/[id]`, `/app/keys/radius`. Key locations carry `context` and `runtimeRef` (the Scan screen's "Runtime" field). Rotations are the source of truth for evidence: a rotation without a new fingerprint still means the value changed.
 - Addendum B: caps (`src/lib/core/caps.ts`, states verified/declared/unknown/none, decay, worst-case loss, suggested cap), audit log (`src/lib/audit.ts`, hash chain, trigger in `scripts/db-extra.sql`), evidence export (`src/lib/evidence.ts`, tiny PDF writer `src/lib/pdf.ts`), known-leak list (`src/lib/leak.ts`, `/api/leak/v1/range/<5hex>`, public scanner's opt-in button), CLI (`packages/cli/keyshift.mjs`, zero deps, detection copied verbatim from the scanner; a test enforces it), traction page `/app/admin`.
-- Plans: free, startup ($29), growth ($99: audit log + evidence export). Prices set by the owner 2026-12-23: $0 / $19 / $49 (earlier $29/$99 and the briefs' $99/$299 are superseded). `requireGrowth` gates those.
+- Plans: free $0, startup $19, growth $49 (audit log + evidence export), set by the owner 2026-12-23; the briefs' prices are superseded. `requireGrowth` gates those.
 - The scanner page may contact exactly one origin (https://usekeyshift.dev) in exactly one opt-in place (the scan counter). CI enforces it.
 
 ## Design (owner 2026-10-22, from reference screenshots of a security product's site; adapt, never copy its brand, copy or logos)
